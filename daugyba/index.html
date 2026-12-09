@@ -53,6 +53,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 .btn.big{background:var(--acc);border-color:var(--acc);color:#1c2a5a;font-size:24px;min-height:64px;padding:0 36px}
 .btn:disabled{opacity:.5;cursor:default}
 .msg{min-height:34px;text-align:center;font-size:22px;font-weight:700;margin-top:14px}
+.msg.tip{color:var(--soft);font-size:16px;font-weight:500}
 .card.ok .msg{color:var(--ok)}.card.bad .msg{color:var(--bad)}
 .timer{display:flex;align-items:center;gap:10px;margin-top:18px;color:var(--soft);font-size:15px}
 .bar{flex:1;height:10px;border-radius:6px;background:var(--grid);overflow:hidden}
@@ -285,7 +286,7 @@ function newQ(){
     $('arow').insertBefore(ans,$('check'));
   }
   $('card').className='card';
-  $('msg').textContent='';ans.value='';ans.disabled=false;$('check').disabled=false;
+  $('msg').textContent=col?'Rašyk iš dešinės į kairę: pirma vienetus.':'';$('msg').classList.toggle('tip',col);ans.value='';ans.disabled=false;$('check').disabled=false;
   ans.focus({preventScroll:true});
 }
 function upd(){
@@ -307,12 +308,29 @@ $('f').addEventListener('submit',e=>{
   busy=true;$('ans').disabled=true;$('check').disabled=true;
   const ok=+v===cur.r,c=$('card');
   st.hist.push({...cur,g:v,ok});
+  $('msg').classList.remove('tip');
   if(ok){st.ok++;st.streak++;c.className='card ok';$('msg').textContent=st.streak>=3?`Teisingai! ${st.streak} iš eilės!`:'Teisingai!';beep(988,.2,'triangle')}
   else{st.bad++;st.streak=0;c.className='card bad';$('msg').textContent=S.show?`Neteisingai. ${cur.a} ${cur.op} ${cur.b} = ${cur.r}`:'Neteisingai.';beep(196,.3,'square')}
   renderStats();
   clearTimeout(nextT);nextT=setTimeout(()=>{if(cur)newQ()},ok||!S.show?450:1200);
 });
-$('ans').addEventListener('input',()=>{$('ans').value=$('ans').value.replace(/\D/g,'')});
+const isCol=()=>!!$('ans').closest('.col');
+const caret0=()=>{try{$('ans').setSelectionRange(0,0)}catch(e){}};
+$('ans').addEventListener('beforeinput',e=>{
+  if(!isCol())return;
+  const a=$('ans');
+  if(e.inputType==='insertText'){
+    e.preventDefault();
+    const d=(e.data||'').replace(/\D/g,'');
+    if(d)a.value=([...d].reverse().join('')+a.value).slice(0,6);
+    caret0();
+  }else if(e.inputType.startsWith('delete')){
+    if(a.selectionEnd>a.selectionStart)return;
+    e.preventDefault();a.value=a.value.slice(1);caret0();
+  }
+});
+$('ans').addEventListener('input',()=>{$('ans').value=$('ans').value.replace(/\D/g,'');if(isCol())caret0()});
+for(const ev of ['focus','click','keyup'])$('ans').addEventListener(ev,()=>{if(isCol())caret0()});
 $('start').onclick=()=>{
   try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}
   st={ok:0,bad:0,streak:0,hist:[]};renderStats();playing=true;renderTabs();
