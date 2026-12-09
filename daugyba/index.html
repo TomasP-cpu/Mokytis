@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Matematikos treniruoklis</title>
-<meta name="claude:search" content="Matematikos mokymosi programėlė vaikams su trimis skirtukais: daugyba, sudėtis ir atimtis. Daugybai pasirenki skaičius, iš kurių mokysiesi; sudėčiai ir atimčiai – iki kokio skaičiaus veiksmai ir ar rašoma eilute, ar stulpeliu. Nustatytą laiką sprendi atsitiktinius uždavinius: teisingai užsidega žaliai, neteisingai raudonai, o pabaigoje matai visus atsakymus ir rekordų lentelę. Primena languoto sąsiuvinio lapą su dideliu uždavinio lapeliu.">
+<meta name="claude:search" content="Matematikos mokymosi programėlė vaikams su keturiais skirtukais: daugyba, dalyba, sudėtis ir atimtis. Daugybai ir dalybai pasirenki skaičius, iš kurių mokysiesi; sudėčiai ir atimčiai – iki kokio skaičiaus veiksmai ir ar rašoma eilute, ar stulpeliu. Nustatytą laiką sprendi atsitiktinius uždavinius: teisingai užsidega žaliai, neteisingai raudonai, o pabaigoje matai visus atsakymus ir rekordų lentelę. Primena languoto sąsiuvinio lapą su dideliu uždavinio lapeliu.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -29,11 +29,12 @@ button{font:inherit;cursor:pointer;color:inherit}
 <div class="wrap">
 <style>
 .sub{color:var(--soft);margin:0}
-.tabs{display:flex;gap:6px;margin:18px 0 0;padding:0 10px;max-width:560px}
+.tabs{display:flex;gap:6px;margin:18px 0 0;padding:0 10px;max-width:680px}
 .tab{flex:1;min-height:48px;padding:0 8px;white-space:nowrap;border:2px solid var(--line);border-bottom:0;border-radius:14px 14px 0 0;background:var(--grid);font-weight:700;font-size:19px;color:var(--soft)}
 .tab[aria-selected=true]{background:var(--card);color:var(--ink);position:relative;top:2px;z-index:1}
 .tab:disabled{cursor:default}
 .tab .o{font-weight:800;margin-right:6px}
+@media(max-width:480px){.tabs{gap:4px;padding:0 4px}.tab{font-size:15px;padding:0 4px}.tab .o{margin-right:3px}}
 .card{position:relative;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:clamp(20px,5vw,40px);box-shadow:0 8px 0 var(--line);transition:background .25s,border-color .25s}
 .card.ok{background:var(--okbg);border-color:var(--ok);box-shadow:0 8px 0 var(--ok)}
 .card.bad{background:var(--badbg);border-color:var(--bad);box-shadow:0 8px 0 var(--bad)}
@@ -77,6 +78,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 
 <div class="tabs" role="tablist" id="tabs">
   <button class="tab" role="tab" data-m="mul"><span class="o">×</span>Daugyba</button>
+  <button class="tab" role="tab" data-m="div"><span class="o">÷</span>Dalyba</button>
   <button class="tab" role="tab" data-m="add"><span class="o">+</span>Sudėtis</button>
   <button class="tab" role="tab" data-m="sub"><span class="o">−</span>Atimtis</button>
 </div>
@@ -144,10 +146,10 @@ label.sw input{width:22px;height:22px;accent-color:var(--ink)}
 <section class="box" aria-label="Nustatymai">
   <h2 id="setTitle">Nustatymai</h2>
   <div id="setMul">
-    <h3>Iš kurio skaičiaus mokysiesi</h3>
+    <h3 id="hNums">Iš kurio skaičiaus mokysiesi</h3>
     <div class="chips" id="nums"></div>
     <p class="hint">Galima pasirinkti kelis. <button class="chip sm" id="all" style="min-height:36px">Visi</button> <button class="chip sm" id="none" style="min-height:36px">Nė vieno</button></p>
-    <h3>Dauginama iš</h3>
+    <h3 id="hRng">Dauginama iš</h3>
     <div class="inl">nuo <input type="number" id="mn" min="0" max="20" value="1"> iki <input type="number" id="mx" min="1" max="20" value="10"></div>
   </div>
   <div id="setAS" hidden>
@@ -182,11 +184,12 @@ label.sw input{width:22px;height:22px;accent-color:var(--ink)}
 const $=id=>document.getElementById(id);
 const TIMES=[[15,'15 s'],[30,'30 s'],[60,'1 min'],[120,'2 min'],[300,'5 min']];
 const MAXS=[10,20,50,100,1000];
-const M={mul:{op:'×',name:'Daugyba'},add:{op:'+',name:'Sudėtis'},sub:{op:'−',name:'Atimtis'}};
-let S={mode:'mul',mul:{nums:[3],mn:1,mx:10,sec:60},add:{max:100,fmt:'eil',sec:60},sub:{max:100,fmt:'eil',sec:60},snd:true,show:true};
+const M={mul:{op:'×',name:'Daugyba'},add:{op:'+',name:'Sudėtis'},sub:{op:'−',name:'Atimtis'},div:{op:'÷',name:'Dalyba'}};
+const T=m=>m==='mul'||m==='div';
+let S={mode:'mul',mul:{nums:[3],mn:1,mx:10,sec:60},add:{max:100,fmt:'eil',sec:60},sub:{max:100,fmt:'eil',sec:60},div:{nums:[3],mn:1,mx:10,sec:60},snd:true,show:true};
 try{
   const v=JSON.parse(localStorage.getItem('matematika')||'null');
-  if(v)S={...S,...v,mul:{...S.mul,...v.mul},add:{...S.add,...v.add},sub:{...S.sub,...v.sub}};
+  if(v)S={...S,...v,mul:{...S.mul,...v.mul},add:{...S.add,...v.add},sub:{...S.sub,...v.sub},div:{...S.div,...v.div}};
   else{const o=JSON.parse(localStorage.getItem('daugyba')||'null');if(o){S.mul={nums:o.nums||[3],mn:o.mn??1,mx:o.mx??10,sec:o.sec||60};S.snd=o.snd!==false;S.show=o.show!==false}}
 }catch(e){}
 const save=()=>{try{localStorage.setItem('matematika',JSON.stringify(S))}catch(e){}};
@@ -200,14 +203,14 @@ let H=[];
 try{H=JSON.parse(localStorage.getItem('daugyba_ist')||'[]')}catch(e){}
 const saveH=()=>{try{localStorage.setItem('daugyba_ist',JSON.stringify(H.slice(-500)))}catch(e){}};
 const md=r=>r.mode||'mul';
-const keyOf=r=>md(r)==='mul'?`mul|${r.nums.join(',')}|${r.mn}-${r.mx}|${r.sec}`:`${md(r)}|${r.max}|${r.fmt}|${r.sec}`;
-const desc=r=>md(r)==='mul'?`Daugyba: ${r.nums.join(', ')} (× ${r.mn}–${r.mx})`:`${M[md(r)].name} iki ${r.max}, ${r.fmt==='stu'?'stulpeliu':'eilute'}`;
-const short=r=>md(r)==='mul'?`${r.nums.join(', ')} (× ${r.mn}–${r.mx})`:`iki ${r.max}, ${r.fmt==='stu'?'stulpeliu':'eilute'}`;
-const cfgRec=()=>{const c=C();return S.mode==='mul'?{mode:'mul',nums:[...c.nums].sort((a,b)=>a-b),mn:c.mn,mx:c.mx,sec:c.sec}:{mode:S.mode,max:c.max,fmt:c.fmt,sec:c.sec}};
+const keyOf=r=>T(md(r))?`${md(r)}|${r.nums.join(',')}|${r.mn}-${r.mx}|${r.sec}`:`${md(r)}|${r.max}|${r.fmt}|${r.sec}`;
+const desc=r=>T(md(r))?`${M[md(r)].name}: ${short(r)}`:`${M[md(r)].name} iki ${r.max}, ${r.fmt==='stu'?'stulpeliu':'eilute'}`;
+const short=r=>md(r)==='div'?`÷ ${r.nums.join(', ')} (ats. ${r.mn}–${r.mx})`:md(r)==='mul'?`${r.nums.join(', ')} (× ${r.mn}–${r.mx})`:`iki ${r.max}, ${r.fmt==='stu'?'stulpeliu':'eilute'}`;
+const cfgRec=()=>{const c=C();return T(S.mode)?{mode:S.mode,nums:[...c.nums].sort((a,b)=>a-b),mn:c.mn,mx:c.mx,sec:c.sec}:{mode:S.mode,max:c.max,fmt:c.fmt,sec:c.sec}};
 const dTxt=t=>{const d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
 const better=(a,b)=>!b||a.ok>b.ok||(a.ok===b.ok&&a.bad<b.bad);
 function bests(){const m={};for(const r of H){const k=keyOf(r);if(better(r,m[k]))m[k]=r}return m}
-const ord={mul:0,add:1,sub:2};
+const ord={mul:0,div:1,add:2,sub:3};
 function renderRecs(curKey){
   const rows=Object.values(bests()).sort((a,b)=>ord[md(a)]-ord[md(b)]||a.sec-b.sec||desc(a).localeCompare(desc(b),undefined,{numeric:true}));
   $('recEmpty').hidden=rows.length>0;$('recWrap').hidden=!rows.length;$('lastWrap').hidden=!H.length;
@@ -219,7 +222,9 @@ let clrArm=false;
 $('clr').onclick=()=>{if(!clrArm){clrArm=true;$('clr').textContent='Tikrai ištrinti? Spausk dar kartą';setTimeout(()=>{clrArm=false;$('clr').textContent='Ištrinti istoriją'},4000);return}H=[];saveH();clrArm=false;$('clr').textContent='Ištrinti istoriją';renderRecs()};
 
 function renderSettings(){
-  const c=C(),mul=S.mode==='mul';
+  const c=C(),mul=T(S.mode);
+  $('hNums').textContent=S.mode==='div'?'Iš kurio skaičiaus dalinsi':'Iš kurio skaičiaus mokysiesi';
+  $('hRng').textContent=S.mode==='div'?'Atsakymas (dalmuo)':'Dauginama iš';
   $('setTitle').textContent=`Nustatymai: ${M[S.mode].name.toLowerCase()}`;
   $('setMul').hidden=!mul;$('setAS').hidden=mul;
   if(mul){
@@ -237,7 +242,7 @@ function renderSettings(){
 }
 function idleText(){
   const c=C();let t,ok=true;
-  if(S.mode==='mul'){const n=[...c.nums].sort((a,b)=>a-b);ok=n.length>0;t=ok?`Mokysiesi: ${n.join(', ')} (× ${c.mn}–${c.mx}).`:'Pasirink bent vieną skaičių nustatymuose.'}
+  if(T(S.mode)){const n=[...c.nums].sort((a,b)=>a-b);ok=n.length>0;t=ok?(S.mode==='div'?`Dalinsi iš: ${n.join(', ')} (atsakymai ${c.mn}–${c.mx}).`:`Mokysiesi: ${n.join(', ')} (× ${c.mn}–${c.mx}).`):'Pasirink bent vieną skaičių nustatymuose.'}
   else t=`${M[S.mode].name} iki ${c.max}, ${c.fmt==='stu'?'stulpeliu':'eilute'}.`;
   $('idleTxt').textContent=ok?`${t} Trukmė ${fmt(c.sec)}.`:t;
   $('idleOp').textContent=M[S.mode].op;
@@ -248,10 +253,10 @@ function sync(){renderTabs();renderSettings();idleText()}
 const changed=()=>{save();renderSettings();idleText()};
 
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b||playing)return;S.mode=b.dataset.m;save();$('res').hidden=true;$('idle').hidden=false;sync()});
-$('nums').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;const n=+b.dataset.n,c=S.mul;c.nums=c.nums.includes(n)?c.nums.filter(x=>x!==n):[...c.nums,n];changed()});
-$('all').onclick=()=>{S.mul.nums=[1,2,3,4,5,6,7,8,9,10];changed()};
-$('none').onclick=()=>{S.mul.nums=[];changed()};
-const rng=()=>{let a=Math.max(0,Math.min(20,Math.round(+$('mn').value||0))),b=Math.max(1,Math.min(20,Math.round(+$('mx').value||10)));if(a>b)[a,b]=[b,a];S.mul.mn=a;S.mul.mx=b;changed()};
+$('nums').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;const n=+b.dataset.n,c=C();c.nums=c.nums.includes(n)?c.nums.filter(x=>x!==n):[...c.nums,n];changed()});
+$('all').onclick=()=>{C().nums=[1,2,3,4,5,6,7,8,9,10];changed()};
+$('none').onclick=()=>{C().nums=[];changed()};
+const rng=()=>{let a=Math.max(0,Math.min(20,Math.round(+$('mn').value||0))),b=Math.max(1,Math.min(20,Math.round(+$('mx').value||10)));if(a>b)[a,b]=[b,a];C().mn=a;C().mx=b;changed()};
 $('mn').addEventListener('change',rng);$('mx').addEventListener('change',rng);
 $('fmts').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;C().fmt=b.dataset.f;changed()});
 $('maxs').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;C().max=+b.dataset.x;changed()});
@@ -267,6 +272,7 @@ function beep(f=660,d=.15,t='sine'){
 function gen(){
   const c=C();let a,b,r;
   if(S.mode==='mul'){a=c.nums[rnd(c.nums.length)];b=c.mn+rnd(c.mx-c.mn+1);if(c.nums.length===1&&Math.random()<.5)[a,b]=[b,a];r=a*b}
+  else if(S.mode==='div'){b=c.nums[rnd(c.nums.length)];r=c.mn+rnd(c.mx-c.mn+1);a=b*r}
   else if(S.mode==='add'){a=1+rnd(c.max-1);b=1+rnd(c.max-a);r=a+b}
   else{a=2+rnd(c.max-1);b=1+rnd(a-1);r=a-b}
   return {a,b,r,op:M[S.mode].op};
@@ -275,7 +281,7 @@ function newQ(){
   let q,tries=0;
   do{q=gen()}while(`${q.a}${q.op}${q.b}`===last&&tries++<10);
   last=`${q.a}${q.op}${q.b}`;cur=q;busy=false;
-  const col=S.mode!=='mul'&&C().fmt==='stu',ans=$('ans'),qe=$('q');
+  const col=!T(S.mode)&&C().fmt==='stu',ans=$('ans'),qe=$('q');
   qe.classList.toggle('c',col);
   if(col){
     const L=Math.max(String(q.a).length,String(q.b).length,String(q.r).length);
