@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Daugybos treniruoklis</title>
-<meta name="claude:search" content="Daugybos lentelės mokymosi programėlė vaikams. Pasirenki skaičių ar kelis skaičius, iš kurių mokysiesi, ir nustatytą laiką sprendi atsitiktinius daugybos klausimus. Paspaudus Enter iškart pereinama prie kito klausimo: teisingai užsidega žaliai, neteisingai raudonai. Pasibaigus nustatytam laikui parodomi visi klausimai su teisingais ir neteisingais atsakymais. Primena languoto sąsiuvinio lapą su dideliu uždavinio lapeliu.">
+<meta name="claude:search" content="Daugybos lentelės mokymosi programėlė vaikams. Pasirenki skaičių ar kelis skaičius, iš kurių mokysiesi, ir nustatytą laiką sprendi atsitiktinius daugybos klausimus. Paspaudus Enter iškart pereinama prie kito klausimo: teisingai užsidega žaliai, neteisingai raudonai. Pasibaigus nustatytam laikui parodomi visi klausimai su teisingais ir neteisingais atsakymais, o geriausi rezultatai pagal skaičius ir trukmę saugomi rekordų lentelėje. Primena languoto sąsiuvinio lapą su dideliu uždavinio lapeliu.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -76,6 +76,7 @@ button{font:inherit;cursor:pointer;color:inherit}
   <div id="res" hidden>
     <h2 id="resTitle">Laikas baigėsi!</h2>
     <p class="sub" id="resSum"></p>
+    <p class="rec" id="resRec"></p>
     <div class="scroll"><table class="rt"><thead><tr><th>#</th><th>Klausimas</th><th>Tavo atsakymas</th><th>Teisingas</th></tr></thead><tbody id="resBody"></tbody></table></div>
     <div class="row" style="margin-top:18px"><button class="btn big" id="again">Dar kartą</button></div>
   </div>
@@ -109,6 +110,25 @@ button{font:inherit;cursor:pointer;color:inherit}
 </div>
 <ul class="hist" id="hist"></ul>
 <p class="empty" id="histEmpty">Čia matysi savo atsakymus.</p>
+
+<style>
+.recs{margin-top:32px;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:clamp(18px,4vw,30px)}
+.recs h3{font-size:17px;margin:20px 0 4px}
+.rec{font-size:20px;font-weight:700;margin:8px 0 0}.rec.new{color:var(--ok)}
+.rt td.n{text-align:right}.rt th.n{text-align:right}
+.rt tr.cur td{background:color-mix(in srgb,var(--acc) 30%,transparent)}
+.lnk{background:none;border:0;color:var(--soft);text-decoration:underline;font-size:14px;padding:8px 0;min-height:44px}
+</style>
+<section class="recs" aria-label="Rekordai">
+  <h2>Geriausi rezultatai</h2>
+  <p class="sub" id="recEmpty">Kai baigsis pirmosios treniruotės laikas, čia atsiras tavo rekordai.</p>
+  <div class="scroll" id="recWrap" hidden><table class="rt"><thead><tr><th>Skaičiai</th><th>Laikas</th><th class="n">Rekordas</th><th class="n">Klaidų</th><th>Data</th></tr></thead><tbody id="recBody"></tbody></table></div>
+  <div id="lastWrap" hidden>
+    <h3>Paskutinės treniruotės</h3>
+    <div class="scroll"><table class="rt"><thead><tr><th>Data</th><th>Skaičiai</th><th>Laikas</th><th class="n">Teisingai</th><th class="n">Klaidų</th></tr></thead><tbody id="lastBody"></tbody></table></div>
+    <button class="lnk" id="clr">Ištrinti istoriją</button>
+  </div>
+</section>
 
 <style>
 .set{margin-top:32px;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:clamp(18px,4vw,30px)}
@@ -147,6 +167,22 @@ let S={nums:[3],mn:1,mx:10,sec:60,snd:true,show:true};
 try{const v=JSON.parse(localStorage.getItem('daugyba')||'null');if(v)S={...S,...v}}catch(e){}
 const save=()=>{try{localStorage.setItem('daugyba',JSON.stringify(S))}catch(e){}};
 let st={ok:0,bad:0,streak:0,hist:[]},cur=null,busy=false,tEnd=0,tick=null,actx=null,last='',nextT=null;
+let H=[];
+try{H=JSON.parse(localStorage.getItem('daugyba_ist')||'[]')}catch(e){}
+const saveH=()=>{try{localStorage.setItem('daugyba_ist',JSON.stringify(H.slice(-500)))}catch(e){}};
+const keyOf=r=>`${r.nums.join(',')}|${r.mn}-${r.mx}|${r.sec}`;
+const numsTxt=r=>`${r.nums.join(', ')} (× ${r.mn}–${r.mx})`;
+const dTxt=t=>{const d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+const better=(a,b)=>!b||a.ok>b.ok||(a.ok===b.ok&&a.bad<b.bad);
+function bests(){const m={};for(const r of H){const k=keyOf(r);if(better(r,m[k]))m[k]=r}return m}
+function renderRecs(curKey){
+  const m=bests(),rows=Object.values(m).sort((a,b)=>a.nums.join().localeCompare(b.nums.join(),undefined,{numeric:true})||a.sec-b.sec);
+  $('recEmpty').hidden=rows.length>0;$('recWrap').hidden=!rows.length;$('lastWrap').hidden=!H.length;
+  $('recBody').innerHTML=rows.map(r=>`<tr class="${keyOf(r)===curKey?'cur':''}"><td>${numsTxt(r)}</td><td>${fmt(r.sec)}</td><td class="n"><b>${r.ok}</b></td><td class="n">${r.bad}</td><td>${dTxt(r.t)}</td></tr>`).join('');
+  $('lastBody').innerHTML=H.slice(-10).reverse().map(r=>`<tr><td>${dTxt(r.t)}</td><td>${numsTxt(r)}</td><td>${fmt(r.sec)}</td><td class="n">${r.ok}</td><td class="n">${r.bad}</td></tr>`).join('');
+}
+let clrArm=false;
+$('clr').onclick=()=>{if(!clrArm){clrArm=true;$('clr').textContent='Tikrai ištrinti? Spausk dar kartą';setTimeout(()=>{clrArm=false;$('clr').textContent='Ištrinti istoriją'},4000);return}H=[];saveH();clrArm=false;$('clr').textContent='Ištrinti istoriją';renderRecs()};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 
 function renderNums(){
@@ -227,12 +263,22 @@ function finish(timeUp){
   $('resTitle').textContent=timeUp?'Laikas baigėsi!':'Treniruotė baigta';
   $('resSum').textContent=n?`Teisingai ${st.ok} iš ${n} (${p} %). Neteisingai ${st.bad}.`:'Neatsakei nė į vieną klausimą.';
   $('resBody').innerHTML=st.hist.map((h,i)=>`<tr class="${h.ok?'ok':'bad'}"><td>${i+1}</td><td>${h.a} × ${h.b}</td><td>${esc(h.g)}</td><td>${h.r}</td></tr>`).join('');
+  const rr=$('resRec');rr.className='rec';rr.textContent='';
+  if(timeUp&&n){
+    const r={nums:[...S.nums].sort((a,b)=>a-b),mn:S.mn,mx:S.mx,sec:S.sec,ok:st.ok,bad:st.bad,t:Date.now()};
+    const k=keyOf(r),prev=bests()[k];
+    H.push(r);saveH();
+    if(!prev){rr.textContent=`Pirmas rezultatas su šiais nustatymais: ${st.ok}.`}
+    else if(better(r,prev)){rr.textContent=`Naujas rekordas! ${st.ok} (buvo ${prev.ok}).`;rr.classList.add('new')}
+    else rr.textContent=`Rekordas su šiais nustatymais: ${prev.ok}. Iki jo trūko ${Math.max(0,prev.ok-st.ok)||'nedaug'}.`;
+    renderRecs(k);
+  }else if(!timeUp&&n)rr.textContent='Baigta anksčiau — rezultatas į rekordus neįskaitomas.';
   $('res').hidden=false;
   if(timeUp){beep(784,.15);setTimeout(()=>beep(523,.3),170)}
 }
 $('stop').onclick=()=>finish(false);
 $('again').onclick=()=>$('start').click();
-sync();renderStats();
+sync();renderStats();renderRecs();
 }
 </script>
 </body>
