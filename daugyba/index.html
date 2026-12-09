@@ -86,7 +86,11 @@ button{font:inherit;cursor:pointer;color:inherit}
 <style>
 .mt{border-collapse:collapse;margin:14px auto 0;font-variant-numeric:tabular-nums}
 .mt th,.mt td{width:clamp(28px,8.4vw,54px);height:clamp(28px,8.4vw,48px);text-align:center;border:1px solid var(--line);font-size:clamp(13px,3.7vw,20px);padding:0}
-.mt th{background:var(--grid);font-weight:800}
+.mt th{font-weight:800}
+.mt th.tc{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.mt th.lr{background:var(--acc);color:#1c2a5a;border-color:color-mix(in srgb,var(--acc) 70%,#000)}
+.mt th.cn{background:var(--grid);color:var(--soft)}
+.mt th.hl.tc{background:#ffb300;color:#1c2a5a;border-color:#ffb300}.mt th.hl.lr{background:#ffb300}
 .mt td{font-weight:700;cursor:pointer}
 .mt td.sq{color:var(--soft)}
 .mt .hl{background:color-mix(in srgb,var(--acc) 28%,transparent)}
@@ -274,7 +278,7 @@ function renderTabs(){for(const b of $('tabs').children){b.setAttribute('aria-se
 function renderLes(){
   const n=[...S.les.nums].sort((a,b)=>a-b);
   $('lnums').innerHTML=Array.from({length:10},(_,i)=>i+1).map(k=>`<button class="chip" data-n="${k}" aria-pressed="${n.includes(k)}">${k}</button>`).join('');
-  $('mt').innerHTML=n.length?`<thead><tr><th>×</th>${Array.from({length:10},(_,i)=>`<th data-c="${i+1}">${i+1}</th>`).join('')}</tr></thead><tbody>${n.map(r=>`<tr><th data-r="${r}">${r}</th>${Array.from({length:10},(_,i)=>`<td data-r="${r}" data-c="${i+1}"${r===i+1?' class="sq"':''}>${r*(i+1)}</td>`).join('')}</tr>`).join('')}</tbody>`:'';
+  $('mt').innerHTML=n.length?`<thead><tr><th class="cn">×</th>${n.map(c=>`<th class="tc" data-c="${c}">${c}</th>`).join('')}</tr></thead><tbody>${Array.from({length:10},(_,i)=>i+1).map(r=>`<tr><th class="lr" data-r="${r}">${r}</th>${n.map(c=>`<td data-r="${r}" data-c="${c}"${r===c?' class="sq"':''}>${r*c}</td>`).join('')}</tr>`).join('')}</tbody>`:'';
   $('lsel').className='lsel e';$('lsel').textContent=n.length?'Paliesk langelį lentelėje.':'Pasirink bent vieną skaičių.';
 }
 $('lnums').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;const k=+b.dataset.n,c=S.les;c.nums=c.nums.includes(k)?c.nums.filter(x=>x!==k):[...c.nums,k];save();renderLes()});
@@ -286,7 +290,7 @@ $('mt').addEventListener('click',e=>{
   for(const x of $('mt').querySelectorAll('.hl,.sel'))x.classList.remove('hl','sel');
   for(const x of $('mt').querySelectorAll(`[data-r="${r}"],[data-c="${c}"]`))x.classList.add('hl');
   td.classList.remove('hl');td.classList.add('sel');
-  $('lsel').className='lsel';$('lsel').textContent=`${r} × ${c} = ${r*c}`;
+  $('lsel').className='lsel';$('lsel').textContent=`${c} × ${r} = ${r*c}`;
 });
 function sync(){
   renderTabs();const les=S.mode==='les';
