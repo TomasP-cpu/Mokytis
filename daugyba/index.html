@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Matematikos treniruoklis</title>
-<meta name="claude:search" content="Matematikos mokymosi programėlė vaikams su keturiais skirtukais: daugyba, dalyba, sudėtis ir atimtis. Daugybai ir dalybai pasirenki skaičius, iš kurių mokysiesi; sudėčiai ir atimčiai – iki kokio skaičiaus veiksmai ir ar rašoma eilute, ar stulpeliu. Nustatytą laiką sprendi atsitiktinius uždavinius: teisingai užsidega žaliai, neteisingai raudonai, o pabaigoje matai visus atsakymus ir rekordų lentelę. Primena languoto sąsiuvinio lapą su dideliu uždavinio lapeliu.">
+<meta name="claude:search" content="Matematikos mokymosi programėlė vaikams su skirtukais: pamokos (daugybos lentelė pasirinktiems skaičiams), daugyba, dalyba, sudėtis ir atimtis. Daugybai ir dalybai pasirenki skaičius, iš kurių mokysiesi; sudėčiai ir atimčiai – iki kokio skaičiaus veiksmai ir ar rašoma eilute, ar stulpeliu. Nustatytą laiką sprendi atsitiktinius uždavinius: teisingai užsidega žaliai, neteisingai raudonai, o pabaigoje matai visus atsakymus ir rekordų lentelę. Primena languoto sąsiuvinio lapą su dideliu uždavinio lapeliu.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -29,12 +29,12 @@ button{font:inherit;cursor:pointer;color:inherit}
 <div class="wrap">
 <style>
 .sub{color:var(--soft);margin:0}
-.tabs{display:flex;gap:6px;margin:18px 0 0;padding:0 10px;max-width:680px}
+.tabs{display:flex;gap:6px;margin:18px 0 0;padding:0 10px;max-width:760px}
 .tab{flex:1;min-height:48px;padding:0 8px;white-space:nowrap;border:2px solid var(--line);border-bottom:0;border-radius:14px 14px 0 0;background:var(--grid);font-weight:700;font-size:19px;color:var(--soft)}
 .tab[aria-selected=true]{background:var(--card);color:var(--ink);position:relative;top:2px;z-index:1}
 .tab:disabled{cursor:default}
 .tab .o{font-weight:800;margin-right:6px}
-@media(max-width:480px){.tabs{gap:4px;padding:0 4px}.tab{font-size:15px;padding:0 4px}.tab .o{margin-right:3px}}
+@media(max-width:520px){.tabs{gap:3px;padding:0 2px}.tab{font-size:15px;padding:0 3px}.tab .o{display:none}}
 .card{position:relative;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:clamp(20px,5vw,40px);box-shadow:0 8px 0 var(--line);transition:background .25s,border-color .25s}
 .card.ok{background:var(--okbg);border-color:var(--ok);box-shadow:0 8px 0 var(--ok)}
 .card.bad{background:var(--badbg);border-color:var(--bad);box-shadow:0 8px 0 var(--bad)}
@@ -77,11 +77,31 @@ button{font:inherit;cursor:pointer;color:inherit}
 <div><h1>Matematikos treniruoklis</h1><p class="sub">Atsakyk į kuo daugiau klausimų, kol nesibaigė laikas.</p></div>
 
 <div class="tabs" role="tablist" id="tabs">
+  <button class="tab" role="tab" data-m="les">Pamokos</button>
   <button class="tab" role="tab" data-m="mul"><span class="o">×</span>Daugyba</button>
   <button class="tab" role="tab" data-m="div"><span class="o">÷</span>Dalyba</button>
   <button class="tab" role="tab" data-m="add"><span class="o">+</span>Sudėtis</button>
   <button class="tab" role="tab" data-m="sub"><span class="o">−</span>Atimtis</button>
 </div>
+<style>
+.mt{border-collapse:collapse;margin:14px auto 0;font-variant-numeric:tabular-nums}
+.mt th,.mt td{width:clamp(28px,8.4vw,54px);height:clamp(28px,8.4vw,48px);text-align:center;border:1px solid var(--line);font-size:clamp(13px,3.7vw,20px);padding:0}
+.mt th{background:var(--grid);font-weight:800}
+.mt td{font-weight:700;cursor:pointer}
+.mt td.sq{color:var(--soft)}
+.mt .hl{background:color-mix(in srgb,var(--acc) 28%,transparent)}
+.mt td.sel{background:var(--acc);color:#1c2a5a}
+.lsel{text-align:center;font-size:clamp(30px,8vw,48px);font-weight:800;line-height:1.1;margin:18px 0 0;min-height:1.1em;white-space:nowrap}
+.lsel.e{font-size:17px;font-weight:500;color:var(--soft)}
+</style>
+<section class="card" id="les" hidden>
+  <h2>Daugybos lentelė</h2>
+  <p class="sub" style="margin-bottom:8px">Pasirink skaičius, kurių lentelę nori matyti.</p>
+  <div class="chips" id="lnums"></div>
+  <p class="hint"><button class="chip sm" id="lall" style="min-height:36px">Visi</button> <button class="chip sm" id="lnone" style="min-height:36px">Nė vieno</button></p>
+  <div class="lsel e" id="lsel">Paliesk langelį lentelėje.</div>
+  <div class="scroll"><table class="mt" id="mt"></table></div>
+</section>
 <section class="card" id="card" aria-live="polite">
   <div id="idle" class="idle">
     <div class="q" aria-hidden="true">? <span class="x" id="idleOp">×</span> ?</div>
@@ -120,6 +140,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 .hist .ok{background:var(--okbg);color:var(--ok)}.hist .bad{background:var(--badbg);color:var(--bad)}
 .empty{color:var(--soft);font-size:15px}
 </style>
+<div id="pr2">
 <div class="stats">
   <div class="stat g"><b id="sOk">0</b><span>Teisingai</span></div>
   <div class="stat r"><b id="sBad">0</b><span>Neteisingai</span></div>
@@ -127,6 +148,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 </div>
 <ul class="hist" id="hist"></ul>
 <p class="empty" id="histEmpty">Čia matysi savo atsakymus.</p>
+</div>
 
 <style>
 .box{margin-top:32px;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:clamp(18px,4vw,30px)}
@@ -143,7 +165,7 @@ label.sw{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer
 label.sw input{width:22px;height:22px;accent-color:var(--ink)}
 </style>
 
-<section class="box" aria-label="Nustatymai">
+<section class="box" aria-label="Nustatymai" id="setBox">
   <h2 id="setTitle">Nustatymai</h2>
   <div id="setMul">
     <h3 id="hNums">Iš kurio skaičiaus mokysiesi</h3>
@@ -186,10 +208,10 @@ const TIMES=[[15,'15 s'],[30,'30 s'],[60,'1 min'],[120,'2 min'],[300,'5 min']];
 const MAXS=[10,20,50,100,1000];
 const M={mul:{op:'×',name:'Daugyba'},add:{op:'+',name:'Sudėtis'},sub:{op:'−',name:'Atimtis'},div:{op:'÷',name:'Dalyba'}};
 const T=m=>m==='mul'||m==='div';
-let S={mode:'mul',mul:{nums:[3],mn:1,mx:10,sec:60},add:{max:100,fmt:'eil',sec:60},sub:{max:100,fmt:'eil',sec:60},div:{nums:[3],mn:1,mx:10,sec:60},snd:true,show:true};
+let S={mode:'mul',mul:{nums:[3],mn:1,mx:10,sec:60},add:{max:100,fmt:'eil',sec:60},sub:{max:100,fmt:'eil',sec:60},div:{nums:[3],mn:1,mx:10,sec:60},les:{nums:[1,2,3,4,5,6,7,8,9,10]},snd:true,show:true};
 try{
   const v=JSON.parse(localStorage.getItem('matematika')||'null');
-  if(v)S={...S,...v,mul:{...S.mul,...v.mul},add:{...S.add,...v.add},sub:{...S.sub,...v.sub},div:{...S.div,...v.div}};
+  if(v)S={...S,...v,mul:{...S.mul,...v.mul},add:{...S.add,...v.add},sub:{...S.sub,...v.sub},div:{...S.div,...v.div},les:{...S.les,...v.les}};
   else{const o=JSON.parse(localStorage.getItem('daugyba')||'null');if(o){S.mul={nums:o.nums||[3],mn:o.mn??1,mx:o.mx??10,sec:o.sec||60};S.snd=o.snd!==false;S.show=o.show!==false}}
 }catch(e){}
 const save=()=>{try{localStorage.setItem('matematika',JSON.stringify(S))}catch(e){}};
@@ -249,7 +271,29 @@ function idleText(){
   $('start').disabled=!ok;
 }
 function renderTabs(){for(const b of $('tabs').children){b.setAttribute('aria-selected',b.dataset.m===S.mode);b.disabled=playing}}
-function sync(){renderTabs();renderSettings();idleText()}
+function renderLes(){
+  const n=[...S.les.nums].sort((a,b)=>a-b);
+  $('lnums').innerHTML=Array.from({length:10},(_,i)=>i+1).map(k=>`<button class="chip" data-n="${k}" aria-pressed="${n.includes(k)}">${k}</button>`).join('');
+  $('mt').innerHTML=n.length?`<thead><tr><th>×</th>${Array.from({length:10},(_,i)=>`<th data-c="${i+1}">${i+1}</th>`).join('')}</tr></thead><tbody>${n.map(r=>`<tr><th data-r="${r}">${r}</th>${Array.from({length:10},(_,i)=>`<td data-r="${r}" data-c="${i+1}"${r===i+1?' class="sq"':''}>${r*(i+1)}</td>`).join('')}</tr>`).join('')}</tbody>`:'';
+  $('lsel').className='lsel e';$('lsel').textContent=n.length?'Paliesk langelį lentelėje.':'Pasirink bent vieną skaičių.';
+}
+$('lnums').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;const k=+b.dataset.n,c=S.les;c.nums=c.nums.includes(k)?c.nums.filter(x=>x!==k):[...c.nums,k];save();renderLes()});
+$('lall').onclick=()=>{S.les.nums=[1,2,3,4,5,6,7,8,9,10];save();renderLes()};
+$('lnone').onclick=()=>{S.les.nums=[];save();renderLes()};
+$('mt').addEventListener('click',e=>{
+  const td=e.target.closest('td');if(!td)return;
+  const r=td.dataset.r,c=td.dataset.c;
+  for(const x of $('mt').querySelectorAll('.hl,.sel'))x.classList.remove('hl','sel');
+  for(const x of $('mt').querySelectorAll(`[data-r="${r}"],[data-c="${c}"]`))x.classList.add('hl');
+  td.classList.remove('hl');td.classList.add('sel');
+  $('lsel').className='lsel';$('lsel').textContent=`${r} × ${c} = ${r*c}`;
+});
+function sync(){
+  renderTabs();const les=S.mode==='les';
+  $('les').hidden=!les;$('card').hidden=les;$('pr2').hidden=les;$('setBox').hidden=les;
+  if(les){renderLes();return}
+  renderSettings();idleText();
+}
 const changed=()=>{save();renderSettings();idleText()};
 
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b||playing)return;S.mode=b.dataset.m;save();$('res').hidden=true;$('idle').hidden=false;sync()});
