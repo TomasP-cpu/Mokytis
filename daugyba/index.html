@@ -69,6 +69,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 .rt tr.bad{background:var(--badbg)}
 .rt td.n,.rt th.n{text-align:right}
 .rt tr.cur td{background:color-mix(in srgb,var(--acc) 30%,transparent)}
+.rt tr.grp td{background:var(--grid);font-size:16px;padding-top:8px}
 .rec{font-size:20px;font-weight:700;margin:8px 0 0}.rec.new{color:var(--ok)}
 </style>
 <div><h1>Matematikos treniruoklis</h1><p class="sub">Atsakyk į kuo daugiau klausimų, kol nesibaigė laikas.</p></div>
@@ -138,16 +139,6 @@ button{font:inherit;cursor:pointer;color:inherit}
 label.sw{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
 label.sw input{width:22px;height:22px;accent-color:var(--ink)}
 </style>
-<section class="box" aria-label="Rekordai">
-  <h2>Geriausi rezultatai</h2>
-  <p class="sub" id="recEmpty">Kai baigsis pirmosios treniruotės laikas, čia atsiras tavo rekordai.</p>
-  <div class="scroll" id="recWrap" hidden><table class="rt"><thead><tr><th>Užduotis</th><th>Laikas</th><th class="n">Rekordas</th><th class="n">Klaidų</th><th>Data</th></tr></thead><tbody id="recBody"></tbody></table></div>
-  <div id="lastWrap" hidden>
-    <h3>Paskutinės treniruotės</h3>
-    <div class="scroll"><table class="rt"><thead><tr><th>Data</th><th>Užduotis</th><th>Laikas</th><th class="n">Teisingai</th><th class="n">Klaidų</th></tr></thead><tbody id="lastBody"></tbody></table></div>
-    <button class="lnk" id="clr">Ištrinti istoriją</button>
-  </div>
-</section>
 
 <section class="box" aria-label="Nustatymai">
   <h2 id="setTitle">Nustatymai</h2>
@@ -172,6 +163,16 @@ label.sw input{width:22px;height:22px;accent-color:var(--ink)}
   <h3>Kita</h3>
   <label class="sw"><input type="checkbox" id="snd" checked> Garsai</label>
   <label class="sw"><input type="checkbox" id="show" checked> Suklydus trumpai parodyti teisingą atsakymą</label>
+</section>
+<section class="box" aria-label="Rekordai">
+  <h2>Geriausi rezultatai</h2>
+  <p class="sub" id="recEmpty">Kai baigsis pirmosios treniruotės laikas, čia atsiras tavo rekordai.</p>
+  <div class="scroll" id="recWrap" hidden><table class="rt"><thead><tr><th>Užduotis</th><th>Laikas</th><th class="n">Rekordas</th><th class="n">Klaidų</th><th>Data</th></tr></thead><tbody id="recBody"></tbody></table></div>
+  <div id="lastWrap" hidden>
+    <h3>Paskutinės treniruotės</h3>
+    <div class="scroll"><table class="rt"><thead><tr><th>Data</th><th>Užduotis</th><th>Laikas</th><th class="n">Teisingai</th><th class="n">Klaidų</th></tr></thead><tbody id="lastBody"></tbody></table></div>
+    <button class="lnk" id="clr">Ištrinti istoriją</button>
+  </div>
 </section>
 </div>
 
@@ -200,15 +201,17 @@ const saveH=()=>{try{localStorage.setItem('daugyba_ist',JSON.stringify(H.slice(-
 const md=r=>r.mode||'mul';
 const keyOf=r=>md(r)==='mul'?`mul|${r.nums.join(',')}|${r.mn}-${r.mx}|${r.sec}`:`${md(r)}|${r.max}|${r.fmt}|${r.sec}`;
 const desc=r=>md(r)==='mul'?`Daugyba: ${r.nums.join(', ')} (× ${r.mn}–${r.mx})`:`${M[md(r)].name} iki ${r.max}, ${r.fmt==='stu'?'stulpeliu':'eilute'}`;
+const short=r=>md(r)==='mul'?`${r.nums.join(', ')} (× ${r.mn}–${r.mx})`:`iki ${r.max}, ${r.fmt==='stu'?'stulpeliu':'eilute'}`;
 const cfgRec=()=>{const c=C();return S.mode==='mul'?{mode:'mul',nums:[...c.nums].sort((a,b)=>a-b),mn:c.mn,mx:c.mx,sec:c.sec}:{mode:S.mode,max:c.max,fmt:c.fmt,sec:c.sec}};
 const dTxt=t=>{const d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
 const better=(a,b)=>!b||a.ok>b.ok||(a.ok===b.ok&&a.bad<b.bad);
 function bests(){const m={};for(const r of H){const k=keyOf(r);if(better(r,m[k]))m[k]=r}return m}
 const ord={mul:0,add:1,sub:2};
 function renderRecs(curKey){
-  const rows=Object.values(bests()).sort((a,b)=>ord[md(a)]-ord[md(b)]||desc(a).localeCompare(desc(b),undefined,{numeric:true})||a.sec-b.sec);
+  const rows=Object.values(bests()).sort((a,b)=>ord[md(a)]-ord[md(b)]||a.sec-b.sec||desc(a).localeCompare(desc(b),undefined,{numeric:true}));
   $('recEmpty').hidden=rows.length>0;$('recWrap').hidden=!rows.length;$('lastWrap').hidden=!H.length;
-  $('recBody').innerHTML=rows.map(r=>`<tr class="${keyOf(r)===curKey?'cur':''}"><td>${esc(desc(r))}</td><td>${fmt(r.sec)}</td><td class="n"><b>${r.ok}</b></td><td class="n">${r.bad}</td><td>${dTxt(r.t)}</td></tr>`).join('');
+  let g='';
+  $('recBody').innerHTML=rows.map(r=>{const m=md(r),h=m!==g?`<tr class="grp"><td colspan="5">${M[m].op} ${M[m].name}</td></tr>`:'';g=m;return h+`<tr class="${keyOf(r)===curKey?'cur':''}"><td>${esc(short(r))}</td><td>${fmt(r.sec)}</td><td class="n"><b>${r.ok}</b></td><td class="n">${r.bad}</td><td>${dTxt(r.t)}</td></tr>`}).join('');
   $('lastBody').innerHTML=H.slice(-10).reverse().map(r=>`<tr><td>${dTxt(r.t)}</td><td>${esc(desc(r))}</td><td>${fmt(r.sec)}</td><td class="n">${r.ok}</td><td class="n">${r.bad}</td></tr>`).join('');
 }
 let clrArm=false;
