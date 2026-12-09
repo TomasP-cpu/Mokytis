@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daugybos treniruoklis</title>
+<meta name="claude:search" content="Daugybos lentelės mokymosi programėlė vaikams. Pasirenki skaičių ar kelis skaičius, iš kurių mokysiesi, ir nustatytą laiką sprendi atsitiktinius daugybos klausimus. Paspaudus Enter iškart pereinama prie kito klausimo: teisingai užsidega žaliai, neteisingai raudonai. Pasibaigus nustatytam laikui parodomi visi klausimai su teisingais ir neteisingais atsakymais. Primena languoto sąsiuvinio lapą su dideliu uždavinio lapeliu.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: šilta, žaisminga, bet tvarkinga — mokinio stalas.
+   IDEA: languoto sąsiuvinio lapas, ant jo — didelis uždavinio lapelis.
+   PICTURE: pats uždavinys, didelis, su atgaline laiko juosta.
+   COLOUR/TYPE: popierius + mėlynas rašalas, geltonas akcentas; žalia/raudona tik atsakymui. Baloo 2.
+   LAYOUT: uždavinys viršuje, rezultatai po juo, nustatymai apačioje. */
+:root{color-scheme:light dark;--bg:light-dark(#f7f5ee,#14192b);--grid:light-dark(#dde3f0,#222a42);--ink:light-dark(#1c2a5a,#e6eaf7);--soft:light-dark(#5b6789,#9aa6c8);--card:light-dark(#fff,#1d2440);--acc:#ffc93c;--ok:#1f9d55;--okbg:light-dark(#dcf5e5,#163a29);--bad:#d63a3a;--badbg:light-dark(#fde0de,#45201f);--line:light-dark(#c9d1e6,#2f3a5c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:17px/1.5 "Baloo 2",system-ui,sans-serif;overflow-x:clip;background:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;min-height:100vh}
+.wrap{max-width:760px;margin:0 auto;padding:clamp(16px,4vw,40px) max(4vw,14px) 48px}
+h1{font-size:clamp(28px,6vw,40px);line-height:1.05;margin:0 0 4px;font-weight:800}
+h2{font-size:22px;margin:0 0 10px;font-weight:700}
+button{font:inherit;cursor:pointer;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<style>
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.sub{color:var(--soft);margin:0}
+.card{position:relative;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:clamp(20px,5vw,40px);box-shadow:0 8px 0 var(--line);transition:background .25s,border-color .25s}
+.card.ok{background:var(--okbg);border-color:var(--ok);box-shadow:0 8px 0 var(--ok)}
+.card.bad{background:var(--badbg);border-color:var(--bad);box-shadow:0 8px 0 var(--bad)}
+.card.pop{animation:pop .35s}
+@keyframes pop{0%{transform:scale(.96)}60%{transform:scale(1.02)}100%{transform:none}}
+.q{font-size:clamp(56px,16vw,112px);font-weight:800;line-height:1;text-align:center;letter-spacing:.02em;white-space:nowrap;margin:8px 0 18px}
+.q .x{color:var(--soft);font-weight:500;margin:0 .12em}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#ans{width:min(220px,100%);font:800 40px/1 "Baloo 2",sans-serif;text-align:center;padding:10px 12px;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink)}
+#ans:disabled{opacity:.7}
+.btn{min-height:56px;padding:0 24px;border-radius:14px;border:2px solid var(--ink);background:var(--ink);color:var(--card);font-weight:700;font-size:20px}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.big{background:var(--acc);border-color:var(--acc);color:#1c2a5a;font-size:24px;min-height:64px;padding:0 36px}
+.msg{min-height:34px;text-align:center;font-size:22px;font-weight:700;margin-top:14px}
+.card.ok .msg{color:var(--ok)}.card.bad .msg{color:var(--bad)}
+.timer{display:flex;align-items:center;gap:10px;margin-top:18px;color:var(--soft);font-size:15px}
+.bar{flex:1;height:10px;border-radius:6px;background:var(--grid);overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--acc);border-radius:6px}
+.tleft{white-space:nowrap;min-width:4.5em;text-align:right}
+.idle{text-align:center}.idle p{color:var(--soft);margin:0 0 18px}
+</style>
+<div class="top">
+  <div><h1>Daugybos treniruoklis</h1><p class="sub">Atsakyk į kuo daugiau klausimų, kol nesibaigė laikas.</p></div>
+</div>
+
+<section class="card" id="card" aria-live="polite">
+  <div id="idle" class="idle">
+    <div class="q" aria-hidden="true">? <span class="x">×</span> ?</div>
+    <p id="idleTxt">Mokysiesi: 3. Trukmė 1 min.</p>
+    <button class="btn big" id="start">Pradėti</button>
+  </div>
+  <div id="play" hidden>
+    <div class="q" id="q"></div>
+    <form class="row" id="f" autocomplete="off">
+      <input id="ans" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" aria-label="Atsakymas">
+      <button class="btn" id="check">Tikrinti</button>
+    </form>
+    <div class="msg" id="msg"></div>
+    <div class="timer"><span>Liko laiko</span><div class="bar"><i id="bar"></i></div><span class="tleft" id="tleft"></span></div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn ghost" id="stop">Baigti anksčiau</button>
+    </div>
+  </div>
+  <div id="res" hidden>
+    <h2 id="resTitle">Laikas baigėsi!</h2>
+    <p class="sub" id="resSum"></p>
+    <div class="scroll"><table class="rt"><thead><tr><th>#</th><th>Klausimas</th><th>Tavo atsakymas</th><th>Teisingas</th></tr></thead><tbody id="resBody"></tbody></table></div>
+    <div class="row" style="margin-top:18px"><button class="btn big" id="again">Dar kartą</button></div>
+  </div>
+</section>
+<style>
+.scroll{overflow-x:auto}
+.rt{width:100%;border-collapse:collapse;margin-top:14px;font-size:18px}
+.rt th{text-align:left;color:var(--soft);font-weight:500;font-size:14px;padding:6px 10px;border-bottom:2px solid var(--line)}
+.rt td{padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap;font-weight:700}
+.rt td:first-child{color:var(--soft);font-weight:500;width:2.5em}
+.rt tr.ok td:nth-child(3){color:var(--ok)}.rt tr.bad td:nth-child(3){color:var(--bad)}
+.rt tr.ok td:nth-child(3)::after{content:" ✓"}.rt tr.bad td:nth-child(3)::after{content:" ✗"}
+.rt tr.bad{background:var(--badbg)}
+</style>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:28px 0 10px}
+.stat{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px 14px}
+.stat b{display:block;font-size:clamp(26px,6vw,34px);line-height:1.1}
+.stat span{color:var(--soft);font-size:14px}
+.stat.g b{color:var(--ok)}.stat.r b{color:var(--bad)}
+.hist{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.hist li{padding:2px 10px;border-radius:10px;font-weight:700;font-size:15px;white-space:nowrap}
+.hist .ok{background:var(--okbg);color:var(--ok)}.hist .bad{background:var(--badbg);color:var(--bad)}.hist .miss{background:var(--grid);color:var(--soft)}
+.empty{color:var(--soft);font-size:15px}
+</style>
+<div class="stats">
+  <div class="stat g"><b id="sOk">0</b><span>Teisingai</span></div>
+  <div class="stat r"><b id="sBad">0</b><span>Neteisingai</span></div>
+  <div class="stat"><b id="sStreak">0</b><span>Iš eilės</span></div>
+</div>
+<ul class="hist" id="hist"></ul>
+<p class="empty" id="histEmpty">Čia matysi savo atsakymus.</p>
+
+<style>
+.set{margin-top:32px;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:clamp(18px,4vw,30px)}
+.set h3{font-size:17px;margin:18px 0 8px}.set h3:first-of-type{margin-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-width:48px;min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-weight:800;font-size:20px;padding:0 10px}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.chip.sm{font-size:16px;font-weight:700}
+.hint{color:var(--soft);font-size:14px;margin:6px 0 0}
+.inl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.inl input[type=number]{width:90px;font:700 18px "Baloo 2",sans-serif;padding:8px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+label.sw{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+label.sw input{width:22px;height:22px;accent-color:var(--ink)}
+</style>
+<section class="set" aria-label="Nustatymai">
+  <h2>Nustatymai</h2>
+  <h3>Iš kurio skaičiaus mokysiesi</h3>
+  <div class="chips" id="nums"></div>
+  <p class="hint">Galima pasirinkti kelis. <button class="chip sm" id="all" style="min-height:36px">Visi</button> <button class="chip sm" id="none" style="min-height:36px">Nė vieno</button></p>
+  <h3>Dauginama iš</h3>
+  <div class="inl">nuo <input type="number" id="mn" min="0" max="20" value="1"> iki <input type="number" id="mx" min="1" max="20" value="10"></div>
+  <h3>Treniruotės trukmė</h3>
+  <div class="chips" id="times"></div>
+  <div class="inl" style="margin-top:8px">arba savo: <input type="number" id="custom" min="5" max="3600" placeholder="sek."> sek.</div>
+  <h3>Kita</h3>
+  <label class="sw"><input type="checkbox" id="snd" checked> Garsai</label>
+  <label class="sw"><input type="checkbox" id="show" checked> Suklydus trumpai parodyti teisingą atsakymą</label>
+</section>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const TIMES=[[15,'15 s'],[30,'30 s'],[60,'1 min'],[120,'2 min'],[300,'5 min']];
+let S={nums:[3],mn:1,mx:10,sec:60,snd:true,show:true};
+try{const v=JSON.parse(localStorage.getItem('daugyba')||'null');if(v)S={...S,...v}}catch(e){}
+const save=()=>{try{localStorage.setItem('daugyba',JSON.stringify(S))}catch(e){}};
+let st={ok:0,bad:0,streak:0,hist:[]},cur=null,busy=false,tEnd=0,tick=null,actx=null,last='',nextT=null;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+
+function renderNums(){
+  $('nums').innerHTML=Array.from({length:10},(_,i)=>i+1).map(n=>`<button class="chip" data-n="${n}" aria-pressed="${S.nums.includes(n)}">${n}</button>`).join('');
+}
+function renderTimes(){
+  $('times').innerHTML=TIMES.map(([s,l])=>`<button class="chip sm" data-s="${s}" aria-pressed="${S.sec===s}">${l}</button>`).join('');
+  $('custom').value=TIMES.some(t=>t[0]===S.sec)?'':S.sec;
+}
+function fmt(s){return s>=60?`${Math.floor(s/60)} min${s%60?' '+s%60+' s':''}`:`${s} s`}
+function idleText(){
+  const n=[...S.nums].sort((a,b)=>a-b);
+  $('idleTxt').textContent=n.length?`Mokysiesi: ${n.join(', ')} (× ${S.mn}–${S.mx}). Trukmė ${fmt(S.sec)}.`:'Pasirink bent vieną skaičių nustatymuose.';
+  $('start').disabled=!n.length;
+}
+function sync(){renderNums();renderTimes();$('mn').value=S.mn;$('mx').value=S.mx;$('snd').checked=S.snd;$('show').checked=S.show;idleText()}
+
+$('nums').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;const n=+b.dataset.n;S.nums=S.nums.includes(n)?S.nums.filter(x=>x!==n):[...S.nums,n];save();renderNums();idleText()});
+$('all').onclick=()=>{S.nums=[1,2,3,4,5,6,7,8,9,10];save();renderNums();idleText()};
+$('none').onclick=()=>{S.nums=[];save();renderNums();idleText()};
+$('times').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;S.sec=+b.dataset.s;save();renderTimes();idleText()});
+$('custom').addEventListener('change',()=>{const v=Math.round(+$('custom').value);if(v>=5&&v<=3600){S.sec=v;save();renderTimes();idleText()}});
+const rng=()=>{let a=Math.max(0,Math.min(20,Math.round(+$('mn').value||0))),b=Math.max(1,Math.min(20,Math.round(+$('mx').value||10)));if(a>b)[a,b]=[b,a];S.mn=a;S.mx=b;save();idleText()};
+$('mn').addEventListener('change',rng);$('mx').addEventListener('change',rng);
+for(const k of ['snd','show'])$(k).addEventListener('change',()=>{S[k]=$(k).checked;save()});
+
+function beep(f=660,d=.15,t='sine'){
+  if(!S.snd||!actx)return;
+  try{const o=actx.createOscillator(),g=actx.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(.18,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d);o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+d)}catch(e){}
+}
+function newQ(){
+  let a,b,k,tries=0;
+  do{a=S.nums[Math.floor(Math.random()*S.nums.length)];b=S.mn+Math.floor(Math.random()*(S.mx-S.mn+1));k=a+'x'+b;}while(k===last&&tries++<10);
+  last=k;
+  if(Math.random()<.5&&S.nums.length===1)[a,b]=[b,a];
+  cur={a,b,r:a*b};busy=false;
+  $('q').innerHTML=`${a}<span class="x">×</span>${b}`;
+  const c=$('card');c.className='card';
+  $('msg').textContent='';$('ans').value='';$('ans').disabled=false;$('check').disabled=false;
+  $('ans').focus({preventScroll:true});
+}
+function upd(){
+  const left=Math.max(0,tEnd-Date.now());
+  $('bar').style.width=(left/(S.sec*1000)*100)+'%';
+  const s=Math.ceil(left/1000);$('tleft').textContent=s>=60?`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`:s+' s';
+  if(left<=0)finish(true);
+}
+function renderStats(){
+  $('sOk').textContent=st.ok;$('sBad').textContent=st.bad;$('sStreak').textContent=st.streak;
+  $('hist').innerHTML=st.hist.slice(-30).reverse().map(h=>`<li class="${h.ok?'ok':'bad'}">${h.a}×${h.b}=${esc(h.g)}</li>`).join('');
+  $('histEmpty').hidden=st.hist.length>0;
+}
+$('f').addEventListener('submit',e=>{
+  e.preventDefault();
+  if(!cur||busy)return;
+  const v=$('ans').value.trim();
+  if(!/^\d+$/.test(v)){$('ans').focus();return}
+  busy=true;
+  const ok=+v===cur.r,c=$('card');
+  st.hist.push({a:cur.a,b:cur.b,r:cur.r,g:v,ok});
+  if(ok){st.ok++;st.streak++;c.className='card ok';$('msg').textContent=st.streak>=3?`Teisingai! ${st.streak} iš eilės!`:'Teisingai!';beep(988,.2,'triangle')}
+  else{st.bad++;st.streak=0;c.className='card bad';$('msg').textContent=S.show?`Neteisingai. ${cur.a} × ${cur.b} = ${cur.r}`:'Neteisingai.';beep(196,.3,'square')}
+  renderStats();
+  clearTimeout(nextT);nextT=setTimeout(()=>{if(cur)newQ()},ok||!S.show?450:1200);
+});
+$('ans').addEventListener('input',()=>{$('ans').value=$('ans').value.replace(/\D/g,'')});
+$('start').onclick=()=>{
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}
+  st={ok:0,bad:0,streak:0,hist:[]};renderStats();
+  $('idle').hidden=true;$('res').hidden=true;$('play').hidden=false;
+  tEnd=Date.now()+S.sec*1000;clearInterval(tick);tick=setInterval(upd,200);upd();
+  newQ();
+};
+function finish(timeUp){
+  clearInterval(tick);clearTimeout(nextT);cur=null;
+  $('play').hidden=true;$('card').className='card';
+  const n=st.hist.length,p=n?Math.round(st.ok/n*100):0;
+  $('resTitle').textContent=timeUp?'Laikas baigėsi!':'Treniruotė baigta';
+  $('resSum').textContent=n?`Teisingai ${st.ok} iš ${n} (${p} %). Neteisingai ${st.bad}.`:'Neatsakei nė į vieną klausimą.';
+  $('resBody').innerHTML=st.hist.map((h,i)=>`<tr class="${h.ok?'ok':'bad'}"><td>${i+1}</td><td>${h.a} × ${h.b}</td><td>${esc(h.g)}</td><td>${h.r}</td></tr>`).join('');
+  $('res').hidden=false;
+  if(timeUp){beep(784,.15);setTimeout(()=>beep(523,.3),170)}
+}
+$('stop').onclick=()=>finish(false);
+$('again').onclick=()=>$('start').click();
+sync();renderStats();
+}
+</script>
+</body>
+</html>
