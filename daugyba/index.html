@@ -132,10 +132,10 @@ button{font:inherit;cursor:pointer;color:inherit}
     <button class="btn big" id="start">Pradėti</button>
   </div>
   <div id="play" hidden>
-    <form id="f" autocomplete="off">
+    <form id="f" autocomplete="off" novalidate>
       <div class="q" id="q"></div>
       <div class="row" id="arow">
-        <input id="ans" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" aria-label="Atsakymas">
+        <input id="ans" type="text" inputmode="numeric" maxlength="6" aria-label="Atsakymas">
         <button class="btn" id="check">Tikrinti</button>
       </div>
     </form>
@@ -376,23 +376,21 @@ function newQ(){
   for(let i=0;i<L;i++)h+=`<div class="pc ac" data-i="${i}" style="grid-row:${PL.row};grid-column:${PL.c0+i}"></div>`;
   h+='</div>';
   qe.innerHTML=h;
-  ans.style.gridRow=PL.row;ans.style.gridColumn=`${PL.c0}/${PL.c0+L}`;ans.maxLength=L+1;
+  ans.style.gridRow=PL.row;ans.style.gridColumn=`${PL.c0}/${PL.c0+L}`;ans.removeAttribute('maxlength');D=Array(L).fill('');pos=colMode?L-1:0;
   $('paper').appendChild(ans);
   $('paper').onclick=()=>{if(!ans.disabled)ans.focus()};
   $('card').className='card';
-  $('msg').textContent=colMode?'Rašyk iš dešinės į kairę: pirma vienetus.':'';$('msg').classList.toggle('tip',colMode);ans.value='';ans.disabled=false;$('check').disabled=false;
+  $('msg').textContent=colMode?'Rašyk iš dešinės į kairę. Rodyklėmis ← → gali pereiti į kitą langelį.':'';$('msg').classList.toggle('tip',colMode);ans.value=' ';ans.disabled=false;$('check').disabled=false;
   paint();
   ans.focus({preventScroll:true});
 }
 function paint(){
   if(!cur||!PL)return;
-  const v=$('ans').value,n=PL.n,p=$('paper');
-  const disp=colMode?v.padStart(n,' ').slice(-n):v.padEnd(n,' ').slice(0,n);
-  const nextI=colMode?n-1-v.length:v.length;
-  for(const c of p.querySelectorAll('.ac')){const i=+c.dataset.i;c.textContent=disp[i]===' '?'':disp[i]||'';c.classList.toggle('nx',i===nextI&&!$('ans').disabled)}
+  const n=PL.n,p=$('paper'),off=$('ans').disabled;
+  for(const c of p.querySelectorAll('.ac')){const i=+c.dataset.i;c.textContent=D[i]||'';c.classList.toggle('nx',i===pos&&!off)}
   const cb=p.querySelectorAll('.cb');if(!cb.length)return;
   const A=String(cur.a),B=String(cur.b),dg=(s,j)=>+(s[s.length-1-j]||0),sub=cur.op==='−';let c=0;
-  for(let j=0;j<n;j++){c=sub?(dg(A,j)-dg(B,j)-c<0?1:0):(dg(A,j)+dg(B,j)+c>=10?1:0);const el=p.querySelector(`.cb[data-j="${j+1}"]`);if(el)el.classList.toggle('on',!!c&&v.length>j)}
+  for(let j=0;j<n;j++){c=sub?(dg(A,j)-dg(B,j)-c<0?1:0):(dg(A,j)+dg(B,j)+c>=10?1:0);const el=p.querySelector(`.cb[data-j="${j+1}"]`);if(el)el.classList.toggle('on',!!c&&!!D[n-1-j])}
 }
 function upd(){
   const sec=C().sec;
@@ -410,8 +408,10 @@ function renderStats(){
 $('f').addEventListener('submit',e=>{
   e.preventDefault();
   if(!cur||busy)return;
-  const v=$('ans').value.trim();
-  if(!/^\d+$/.test(v)){$('ans').focus();return}
+  const m=D.map(d=>d||'_').join('').replace(/^_+|_+$/g,'');
+  if(!m){$('ans').focus();return}
+  if(m.includes('_')){$('msg').textContent='Užpildyk tuščią langelį tarp skaitmenų.';$('msg').classList.add('tip');$('ans').focus();return}
+  const v=m;
   busy=true;$('ans').disabled=true;$('check').disabled=true;paint();
   const ok=+v===cur.r,c=$('card');
   st.hist.push({...cur,g:v,ok});
@@ -421,20 +421,26 @@ $('f').addEventListener('submit',e=>{
   renderStats();
   clearTimeout(nextT);nextT=setTimeout(()=>{if(cur)newQ()},ok||!S.show?450:1200);
 });
-const caretFix=()=>{const a=$('ans');try{const p=colMode?0:a.value.length;a.setSelectionRange(p,p)}catch(e){}};
-$('ans').addEventListener('beforeinput',e=>{
-  const a=$('ans');
-  if(e.inputType==='insertText'){
-    e.preventDefault();
-    const d=(e.data||'').replace(/\D/g,'');
-    if(d&&a.value.length<PL.n+1)a.value=colMode?[...d].reverse().join('')+a.value:a.value+d;
-    caretFix();paint();
-  }else if(e.inputType.startsWith('delete')){
-    e.preventDefault();a.value=colMode?a.value.slice(1):a.value.slice(0,-1);caretFix();paint();
-  }
+let D=[],pos=0;
+const dir=()=>colMode?-1:1;
+const keepVal=()=>{const a=$('ans');a.value=' ';try{a.setSelectionRange(1,1)}catch(e){}};
+function typeDigit(d){if(!cur||busy)return;D[pos]=d;const np=pos+dir();if(np>=0&&np<PL.n)pos=np;paint()}
+function backDel(){if(!cur||busy)return;if(D[pos])D[pos]='';else{const np=pos-dir();if(np>=0&&np<PL.n){pos=np;D[pos]=''}}paint()}
+function moveTo(i){if(!cur||busy)return;pos=Math.max(0,Math.min(PL.n-1,i));paint()}
+$('ans').addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft'){e.preventDefault();moveTo(pos-1)}
+  else if(e.key==='ArrowRight'){e.preventDefault();moveTo(pos+1)}
+  else if(e.key==='Backspace'){e.preventDefault();backDel()}
+  else if(e.key==='Delete'){e.preventDefault();if(cur&&!busy){D[pos]='';paint()}}
+  else if(/^\d$/.test(e.key)&&!e.ctrlKey&&!e.metaKey){e.preventDefault();typeDigit(e.key)}
 });
-$('ans').addEventListener('input',()=>{$('ans').value=$('ans').value.replace(/\D/g,'');caretFix();paint()});
-for(const ev of ['focus','click','keyup'])$('ans').addEventListener(ev,caretFix);
+$('ans').addEventListener('beforeinput',e=>{
+  if(e.inputType==='insertText'||e.inputType==='insertReplacementText'){e.preventDefault();for(const ch of (e.data||'').replace(/\D/g,''))typeDigit(ch);keepVal()}
+  else if(e.inputType.startsWith('delete')){e.preventDefault();backDel();keepVal()}
+});
+$('ans').addEventListener('input',keepVal);
+$('ans').addEventListener('focus',keepVal);
+$('ans').addEventListener('click',e=>{const r=$('ans').getBoundingClientRect();if(r.width)moveTo(Math.floor((e.clientX-r.left)/r.width*PL.n));keepVal()});
 $('start').onclick=()=>{
   try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}
   st={ok:0,bad:0,streak:0,hist:[]};renderStats();playing=true;renderTabs();
