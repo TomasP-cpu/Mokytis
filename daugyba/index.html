@@ -46,7 +46,7 @@ button{font:inherit;cursor:pointer;color:inherit}
 .col .op{color:var(--soft);font-weight:500;text-align:center;align-self:center}
 .col .cr{display:flex;justify-content:flex-end;padding-right:14px;height:.5em;margin-bottom:.06em}
 .col .cr span{width:1ch;display:flex;justify-content:center;align-items:flex-end}
-.col .cr i{font-style:normal;font-size:.36em;width:1.45em;height:1.45em;border:3px solid var(--bad);color:var(--bad);border-radius:50%;display:grid;place-items:center;line-height:1;visibility:hidden;transform:scale(.4);opacity:0;transition:transform .2s,opacity .2s}
+.col .cr i{font-style:normal;font-size:.36em;min-width:1.45em;padding:0 .25em;white-space:nowrap;flex:none;height:1.45em;border:3px solid var(--bad);color:var(--bad);border-radius:1em;display:grid;place-items:center;line-height:1;visibility:hidden;transform:scale(.4);opacity:0;transition:transform .2s,opacity .2s}
 .col .cr .on i{visibility:visible;transform:none;opacity:1}
 .col .ln{grid-column:1/-1;height:6px;background:var(--ink);border-radius:3px;margin:6px 0 10px}
 .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
@@ -125,7 +125,7 @@ button{font:inherit;cursor:pointer;color:inherit}
       </div>
     </form>
     <div class="msg" id="msg"></div>
-    <div class="timer"><span>Liko laiko</span><div class="bar"><i id="bar"></i></div><span class="tleft" id="tleft"></span></div>
+    <div class="timer"><span id="tlab">Liko laiko</span><div class="bar"><i id="bar"></i></div><span class="tleft" id="tleft"></span></div>
     <div class="row" style="margin-top:14px"><button class="btn ghost" id="stop">Baigti anksčiau</button></div>
   </div>
   <div id="res" hidden>
@@ -195,7 +195,7 @@ label.sw input{width:22px;height:22px;accent-color:var(--ink)}
   <div class="inl" style="margin-top:8px">arba savo: <input type="number" id="custom" min="5" max="3600" placeholder="sek."> sek.</div>
   <h3>Kita</h3>
   <label class="sw"><input type="checkbox" id="snd" checked> Garsai</label>
-  <label class="sw" id="helpRow"><input type="checkbox" id="help"> Įjungti pagalbą: sudedant stulpeliu virš kito skaitmens parodyti perkeliamą „1“</label>
+  <label class="sw" id="helpRow"><input type="checkbox" id="help"> <span id="helpTxt"></span></label>
   <label class="sw"><input type="checkbox" id="show" checked> Suklydus trumpai parodyti teisingą atsakymą</label>
 </section>
 <section class="box" aria-label="Rekordai">
@@ -213,7 +213,7 @@ label.sw input{width:22px;height:22px;accent-color:var(--ink)}
 <script>
 {
 const $=id=>document.getElementById(id);
-const TIMES=[[15,'15 s'],[30,'30 s'],[60,'1 min'],[120,'2 min'],[300,'5 min']];
+const TIMES=[[15,'15 s'],[30,'30 s'],[60,'1 min'],[120,'2 min'],[300,'5 min'],[0,'Neribotai']];
 const MAXS=[10,20,50,100,1000];
 const M={mul:{op:'×',name:'Daugyba'},add:{op:'+',name:'Sudėtis'},sub:{op:'−',name:'Atimtis'},div:{op:'÷',name:'Dalyba'}};
 const T=m=>m==='mul'||m==='div';
@@ -225,30 +225,30 @@ try{
 }catch(e){}
 const save=()=>{try{localStorage.setItem('matematika',JSON.stringify(S))}catch(e){}};
 const C=()=>S[S.mode];
-let st={ok:0,bad:0,streak:0,hist:[]},cur=null,busy=false,tEnd=0,tick=null,actx=null,last='',nextT=null,playing=false;
+let tStart=0,st={ok:0,bad:0,streak:0,hist:[]},cur=null,busy=false,tEnd=0,tick=null,actx=null,last='',nextT=null,playing=false;
 const rnd=k=>Math.floor(Math.random()*k);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-function fmt(s){return s>=60?`${Math.floor(s/60)} min${s%60?' '+s%60+' s':''}`:`${s} s`}
+function fmt(s){if(!s)return 'neribotai';return s>=60?`${Math.floor(s/60)} min${s%60?' '+s%60+' s':''}`:`${s} s`}
 
 let H=[];
 try{H=JSON.parse(localStorage.getItem('daugyba_ist')||'[]')}catch(e){}
 const saveH=()=>{try{localStorage.setItem('daugyba_ist',JSON.stringify(H.slice(-500)))}catch(e){}};
 const md=r=>r.mode||'mul';
 const keyOf=r=>T(md(r))?`${md(r)}|${r.nums.join(',')}|${r.mn}-${r.mx}|${r.sec}`:`${md(r)}|${r.max}|${r.fmt}|${r.sec}|${r.help&&r.fmt==='stu'?1:0}`;
-const hs=r=>md(r)==='add'&&r.help&&r.fmt==='stu'?', su pagalba':'';
+const hs=r=>(md(r)==='add'||md(r)==='sub')&&r.help&&r.fmt==='stu'?', su pagalba':'';
 const desc=r=>T(md(r))?`${M[md(r)].name}: ${short(r)}`:`${M[md(r)].name} iki ${r.max}, ${r.fmt==='stu'?'stulpeliu':'eilute'}${hs(r)}`;
 const short=r=>md(r)==='div'?`÷ ${r.nums.join(', ')} (ats. ${r.mn}–${r.mx})`:md(r)==='mul'?`${r.nums.join(', ')} (× ${r.mn}–${r.mx})`:`iki ${r.max}, ${r.fmt==='stu'?'stulpeliu':'eilute'}${hs(r)}`;
-const cfgRec=()=>{const c=C();return T(S.mode)?{mode:S.mode,nums:[...c.nums].sort((a,b)=>a-b),mn:c.mn,mx:c.mx,sec:c.sec}:{mode:S.mode,max:c.max,fmt:c.fmt,sec:c.sec,help:S.mode==='add'&&!!c.help}};
+const cfgRec=()=>{const c=C();return T(S.mode)?{mode:S.mode,nums:[...c.nums].sort((a,b)=>a-b),mn:c.mn,mx:c.mx,sec:c.sec}:{mode:S.mode,max:c.max,fmt:c.fmt,sec:c.sec,help:!!c.help}};
 const dTxt=t=>{const d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
 const better=(a,b)=>!b||a.ok>b.ok||(a.ok===b.ok&&a.bad<b.bad);
-function bests(){const m={};for(const r of H){const k=keyOf(r);if(better(r,m[k]))m[k]=r}return m}
+function bests(){const m={};for(const r of H){if(!r.sec)continue;const k=keyOf(r);if(better(r,m[k]))m[k]=r}return m}
 const ord={add:0,sub:1,mul:2,div:3};
 function renderRecs(curKey){
   const rows=Object.values(bests()).sort((a,b)=>ord[md(a)]-ord[md(b)]||a.sec-b.sec||desc(a).localeCompare(desc(b),undefined,{numeric:true}));
   $('recEmpty').hidden=rows.length>0;$('recWrap').hidden=!rows.length;$('lastWrap').hidden=!H.length;
   let g='';
   $('recBody').innerHTML=rows.map(r=>{const m=md(r),h=m!==g?`<tr class="grp"><td colspan="5">${M[m].op} ${M[m].name}</td></tr>`:'';g=m;return h+`<tr class="${keyOf(r)===curKey?'cur':''}"><td>${esc(short(r))}</td><td>${fmt(r.sec)}</td><td class="n"><b>${r.ok}</b></td><td class="n">${r.bad}</td><td>${dTxt(r.t)}</td></tr>`}).join('');
-  $('lastBody').innerHTML=H.slice(-10).reverse().map(r=>`<tr><td>${dTxt(r.t)}</td><td>${esc(desc(r))}</td><td>${fmt(r.sec)}</td><td class="n">${r.ok}</td><td class="n">${r.bad}</td></tr>`).join('');
+  $('lastBody').innerHTML=H.slice(-10).reverse().map(r=>`<tr><td>${dTxt(r.t)}</td><td>${esc(desc(r))}</td><td>${r.sec?fmt(r.sec):`neribotai (${fmt(r.dur||0)})`}</td><td class="n">${r.ok}</td><td class="n">${r.bad}</td></tr>`).join('');
 }
 let clrArm=false;
 $('clr').onclick=()=>{if(!clrArm){clrArm=true;$('clr').textContent='Tikrai ištrinti? Spausk dar kartą';setTimeout(()=>{clrArm=false;$('clr').textContent='Ištrinti istoriją'},4000);return}H=[];saveH();clrArm=false;$('clr').textContent='Ištrinti istoriją';renderRecs()};
@@ -259,7 +259,8 @@ function renderSettings(){
   $('hRng').textContent=S.mode==='div'?'Atsakymas (dalmuo)':'Dauginama iš';
   $('setTitle').textContent=`Nustatymai: ${M[S.mode].name.toLowerCase()}`;
   $('setMul').hidden=!mul;$('setAS').hidden=mul;
-  $('helpRow').hidden=S.mode!=='add';$('help').checked=!!S.add.help;
+  $('helpRow').hidden=mul;$('help').checked=!!c.help;
+  $('helpTxt').textContent=S.mode==='add'?'Įjungti pagalbą: sudedant stulpeliu virš kito skaitmens parodyti perkeliamą „1“':'Įjungti pagalbą: atimant stulpeliu virš kito skaitmens parodyti „−1“, kai reikia skolintis dešimtį';
   if(mul){
     $('nums').innerHTML=Array.from({length:10},(_,i)=>i+1).map(n=>`<button class="chip" data-n="${n}" aria-pressed="${c.nums.includes(n)}">${n}</button>`).join('');
     $('mn').value=c.mn;$('mx').value=c.mx;
@@ -277,7 +278,7 @@ function idleText(){
   const c=C();let t,ok=true;
   if(T(S.mode)){const n=[...c.nums].sort((a,b)=>a-b);ok=n.length>0;t=ok?(S.mode==='div'?`Dalinsi iš: ${n.join(', ')} (atsakymai ${c.mn}–${c.mx}).`:`Mokysiesi: ${n.join(', ')} (× ${c.mn}–${c.mx}).`):'Pasirink bent vieną skaičių nustatymuose.'}
   else t=`${M[S.mode].name} iki ${c.max}, ${c.fmt==='stu'?'stulpeliu':'eilute'}${hs({mode:S.mode,...c})}.`;
-  $('idleTxt').textContent=ok?`${t} Trukmė ${fmt(c.sec)}.`:t;
+  $('idleTxt').textContent=ok?(c.sec?`${t} Trukmė ${fmt(c.sec)}.`:`${t} Laikas neribotas.`):t;
   $('idleOp').textContent=M[S.mode].op;
   $('start').disabled=!ok;
 }
@@ -319,7 +320,7 @@ $('maxc').addEventListener('change',()=>{const v=Math.round(+$('maxc').value);if
 $('times').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;C().sec=+b.dataset.s;changed()});
 $('custom').addEventListener('change',()=>{const v=Math.round(+$('custom').value);if(v>=5&&v<=3600){C().sec=v;changed()}});
 for(const k of ['snd','show'])$(k).addEventListener('change',()=>{S[k]=$(k).checked;save()});
-$('help').addEventListener('change',()=>{S.add.help=$('help').checked;changed()});
+$('help').addEventListener('change',()=>{C().help=$('help').checked;changed()});
 
 function beep(f=660,d=.15,t='sine'){
   if(!S.snd||!actx)return;
@@ -341,7 +342,7 @@ function newQ(){
   qe.classList.toggle('c',col);
   if(col){
     const L=Math.max(String(q.a).length,String(q.b).length,String(q.r).length);
-    qe.innerHTML=`<div class="col" style="--L:${L}">${S.mode==='add'&&C().help?`<span></span><span class="cr">${Array.from({length:L},(_,i)=>`<span data-j="${L-1-i}"><i>1</i></span>`).join('')}</span>`:''}<span></span><span class="n">${q.a}</span><span class="op">${q.op}</span><span class="n">${q.b}</span><span class="ln"></span><span></span><span class="slot"></span></div>`;
+    qe.innerHTML=`<div class="col" style="--L:${L}">${C().help?`<span></span><span class="cr">${Array.from({length:L},(_,i)=>`<span data-j="${L-1-i}"><i>${S.mode==='sub'?'−1':'1'}</i></span>`).join('')}</span>`:''}<span></span><span class="n">${q.a}</span><span class="op">${q.op}</span><span class="n">${q.b}</span><span class="ln"></span><span></span><span class="slot"></span></div>`;
     qe.querySelector('.slot').appendChild(ans);
   }else{
     qe.innerHTML=`${q.a}<span class="x">${q.op}</span>${q.b}`;
@@ -352,7 +353,9 @@ function newQ(){
   ans.focus({preventScroll:true});
 }
 function upd(){
-  const left=Math.max(0,tEnd-Date.now()),sec=C().sec;
+  const sec=C().sec;
+  if(!sec){const e=Math.floor((Date.now()-tStart)/1000);$('tleft').textContent=`${Math.floor(e/60)}:${String(e%60).padStart(2,'0')}`;return}
+  const left=Math.max(0,tEnd-Date.now());
   $('bar').style.width=(left/(sec*1000)*100)+'%';
   const s=Math.ceil(left/1000);$('tleft').textContent=s>=60?`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`:s+' s';
   if(left<=0)finish(true);
@@ -395,7 +398,8 @@ function carries(){
   const cr=document.querySelector('#q .cr');if(!cr||!cur)return;
   const n=$('ans').value.length,A=String(cur.a),B=String(cur.b);let c=0;
   const dg=(s,j)=>+(s[s.length-1-j]||0);
-  for(let j=0;j<A.length+B.length;j++){c=dg(A,j)+dg(B,j)+c>=10?1:0;const el=cr.querySelector(`[data-j="${j+1}"]`);if(el)el.classList.toggle('on',!!c&&n>j)}
+  const sub=cur.op==='−';
+  for(let j=0;j<A.length+B.length;j++){c=sub?(dg(A,j)-dg(B,j)-c<0?1:0):(dg(A,j)+dg(B,j)+c>=10?1:0);const el=cr.querySelector(`[data-j="${j+1}"]`);if(el)el.classList.toggle('on',!!c&&n>j)}
 }
 $('ans').addEventListener('input',()=>{$('ans').value=$('ans').value.replace(/\D/g,'');if(isCol())caret0();carries()});
 for(const ev of ['focus','click','keyup'])$('ans').addEventListener(ev,()=>{if(isCol())caret0()});
@@ -403,15 +407,18 @@ $('start').onclick=()=>{
   try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}
   st={ok:0,bad:0,streak:0,hist:[]};renderStats();playing=true;renderTabs();
   $('idle').hidden=true;$('res').hidden=true;$('play').hidden=false;
-  tEnd=Date.now()+C().sec*1000;clearInterval(tick);tick=setInterval(upd,200);upd();
+  const unl=!C().sec;$('tlab').textContent=unl?'Laikas':'Liko laiko';$('bar').parentNode.style.visibility=unl?'hidden':'';$('stop').textContent=unl?'Baigti':'Baigti anksčiau';
+  tStart=Date.now();tEnd=tStart+C().sec*1000;clearInterval(tick);tick=setInterval(upd,200);upd();
   newQ();
 };
 function finish(timeUp){
   clearInterval(tick);clearTimeout(nextT);cur=null;playing=false;renderTabs();
   $('play').hidden=true;$('card').className='card';
   const n=st.hist.length,p=n?Math.round(st.ok/n*100):0;
+  const unl=!C().sec,dur=Math.round((Date.now()-tStart)/1000);
   $('resTitle').textContent=timeUp?'Laikas baigėsi!':'Treniruotė baigta';
   $('resSum').textContent=n?`Teisingai ${st.ok} iš ${n} (${p} %). Neteisingai ${st.bad}.`:'Neatsakei nė į vieną klausimą.';
+  if(unl&&n)$('resSum').textContent+=` Laikas ${fmt(dur)}.`;
   $('resBody').innerHTML=st.hist.map((h,i)=>`<tr class="${h.ok?'ok':'bad'}"><td class="i">${i+1}</td><td>${h.a} ${h.op} ${h.b}</td><td class="g">${esc(h.g)}</td><td>${h.r}</td></tr>`).join('');
   const rr=$('resRec');rr.className='rec';rr.textContent='';
   if(timeUp&&n){
@@ -421,7 +428,8 @@ function finish(timeUp){
     else if(better(r,prev)){rr.textContent=`Naujas rekordas! ${st.ok} (buvo ${prev.ok}).`;rr.classList.add('new')}
     else rr.textContent=`Rekordas su šiais nustatymais: ${prev.ok}.`;
     renderRecs(k);
-  }else if(!timeUp&&n)rr.textContent='Baigta anksčiau — rezultatas į rekordus neįskaitomas.';
+  }else if(unl&&n){H.push({...cfgRec(),ok:st.ok,bad:st.bad,dur,t:Date.now()});saveH();renderRecs();rr.textContent='Neribotas laikas — rezultatas įrašytas į paskutines treniruotes, bet ne į rekordus.'}
+  else if(!timeUp&&n)rr.textContent='Baigta anksčiau — rezultatas į rekordus neįskaitomas.';
   $('res').hidden=false;
   if(timeUp){beep(784,.15);setTimeout(()=>beep(523,.3),170)}
 }
