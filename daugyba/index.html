@@ -57,7 +57,9 @@ button{font:inherit;cursor:pointer;color:inherit}
 .paper .uline{align-self:end;height:5px;background:var(--ink);border-radius:3px;margin-bottom:-3px;z-index:2}
 .paper .ac{margin:2px}
 .paper .ac.sp{margin:3px;border:2.5px solid var(--ink);border-radius:7px}
-.paper .ac.nx{background:color-mix(in srgb,var(--acc) 55%,transparent);border-radius:6px}
+.paper .ac{position:relative}
+.paper .ac.nx::after{content:"";position:absolute;left:18%;right:18%;bottom:12%;height:max(3px,.07em);border-radius:2px;background:var(--ink);animation:blink 1.4s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
 .paper .ac.sp.nx{border-color:#e0a400}
 .paper #ans{opacity:0;z-index:3;width:100%;height:100%;font-size:16px;border:0;padding:0;caret-color:transparent;background:transparent;color:transparent;align-self:stretch}
 .paper .cb{align-self:end;place-items:end center}
