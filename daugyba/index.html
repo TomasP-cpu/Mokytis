@@ -77,11 +77,11 @@ button{font:inherit;cursor:pointer;color:inherit}
 <div><h1>Matematikos treniruoklis</h1><p class="sub">Atsakyk į kuo daugiau klausimų, kol nesibaigė laikas.</p></div>
 
 <div class="tabs" role="tablist" id="tabs">
-  <button class="tab" role="tab" data-m="les">Pamokos</button>
-  <button class="tab" role="tab" data-m="mul"><span class="o">×</span>Daugyba</button>
-  <button class="tab" role="tab" data-m="div"><span class="o">÷</span>Dalyba</button>
   <button class="tab" role="tab" data-m="add"><span class="o">+</span>Sudėtis</button>
   <button class="tab" role="tab" data-m="sub"><span class="o">−</span>Atimtis</button>
+  <button class="tab" role="tab" data-m="mul"><span class="o">×</span>Daugyba</button>
+  <button class="tab" role="tab" data-m="div"><span class="o">÷</span>Dalyba</button>
+  <button class="tab" role="tab" data-m="les">Pamokos</button>
 </div>
 <style>
 .mt{border-collapse:collapse;margin:14px auto 0;font-variant-numeric:tabular-nums}
@@ -236,7 +236,7 @@ const cfgRec=()=>{const c=C();return T(S.mode)?{mode:S.mode,nums:[...c.nums].sor
 const dTxt=t=>{const d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
 const better=(a,b)=>!b||a.ok>b.ok||(a.ok===b.ok&&a.bad<b.bad);
 function bests(){const m={};for(const r of H){const k=keyOf(r);if(better(r,m[k]))m[k]=r}return m}
-const ord={mul:0,div:1,add:2,sub:3};
+const ord={add:0,sub:1,mul:2,div:3};
 function renderRecs(curKey){
   const rows=Object.values(bests()).sort((a,b)=>ord[md(a)]-ord[md(b)]||a.sec-b.sec||desc(a).localeCompare(desc(b),undefined,{numeric:true}));
   $('recEmpty').hidden=rows.length>0;$('recWrap').hidden=!rows.length;$('lastWrap').hidden=!H.length;
