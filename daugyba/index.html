@@ -180,7 +180,7 @@ label.sw input{width:22px;height:22px;accent-color:var(--ink)}
   </div>
   <div id="setAS" hidden>
     <h3>Rašymas</h3>
-    <div class="chips" id="fmts"><button class="chip sm" data-f="eil">Eilute: 23 + 45</button><button class="chip sm" data-f="stu">Stulpeliu</button></div>
+    <div class="chips" id="fmts"><button class="chip sm" data-f="stu">Stulpeliu</button><button class="chip sm" data-f="eil">Eilute</button></div>
     <h3>Veiksmai iki</h3>
     <div class="chips" id="maxs"></div>
     <div class="inl" style="margin-top:8px">arba savo: <input type="number" id="maxc" min="5" max="100000" placeholder="pvz. 30"></div>
@@ -212,7 +212,7 @@ const TIMES=[[15,'15 s'],[30,'30 s'],[60,'1 min'],[120,'2 min'],[300,'5 min']];
 const MAXS=[10,20,50,100,1000];
 const M={mul:{op:'×',name:'Daugyba'},add:{op:'+',name:'Sudėtis'},sub:{op:'−',name:'Atimtis'},div:{op:'÷',name:'Dalyba'}};
 const T=m=>m==='mul'||m==='div';
-let S={mode:'mul',mul:{nums:[3],mn:1,mx:10,sec:60},add:{max:100,fmt:'eil',sec:60},sub:{max:100,fmt:'eil',sec:60},div:{nums:[3],mn:1,mx:10,sec:60},les:{nums:[1,2,3,4,5,6,7,8,9,10]},snd:true,show:true};
+let S={mode:'mul',mul:{nums:[3],mn:1,mx:10,sec:60},add:{max:100,fmt:'stu',sec:60},sub:{max:100,fmt:'stu',sec:60},div:{nums:[3],mn:1,mx:10,sec:60},les:{nums:[1,2,3,4,5,6,7,8,9,10]},snd:true,show:true};
 try{
   const v=JSON.parse(localStorage.getItem('matematika')||'null');
   if(v)S={...S,...v,mul:{...S.mul,...v.mul},add:{...S.add,...v.add},sub:{...S.sub,...v.sub},div:{...S.div,...v.div},les:{...S.les,...v.les}};
