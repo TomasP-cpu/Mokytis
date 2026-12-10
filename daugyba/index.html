@@ -44,6 +44,10 @@ button{font:inherit;cursor:pointer;color:inherit}
 .col{display:inline-grid;grid-template-columns:auto auto;column-gap:.12em;text-align:right;line-height:1.05}
 .col .n{padding-right:14px}
 .col .op{color:var(--soft);font-weight:500;text-align:center;align-self:center}
+.col .cr{display:flex;justify-content:flex-end;padding-right:14px;height:.5em;margin-bottom:.06em}
+.col .cr span{width:1ch;display:flex;justify-content:center;align-items:flex-end}
+.col .cr i{font-style:normal;font-size:.36em;width:1.45em;height:1.45em;border:3px solid var(--bad);color:var(--bad);border-radius:50%;display:grid;place-items:center;line-height:1;visibility:hidden;transform:scale(.4);opacity:0;transition:transform .2s,opacity .2s}
+.col .cr .on i{visibility:visible;transform:none;opacity:1}
 .col .ln{grid-column:1/-1;height:6px;background:var(--ink);border-radius:3px;margin:6px 0 10px}
 .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 #ans{width:min(220px,100%);font:800 40px/1 "Baloo 2",sans-serif;text-align:center;padding:10px 12px;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
@@ -191,6 +195,7 @@ label.sw input{width:22px;height:22px;accent-color:var(--ink)}
   <div class="inl" style="margin-top:8px">arba savo: <input type="number" id="custom" min="5" max="3600" placeholder="sek."> sek.</div>
   <h3>Kita</h3>
   <label class="sw"><input type="checkbox" id="snd" checked> Garsai</label>
+  <label class="sw" id="helpRow"><input type="checkbox" id="help"> Įjungti pagalbą: sudedant stulpeliu virš kito skaitmens parodyti perkeliamą „1“</label>
   <label class="sw"><input type="checkbox" id="show" checked> Suklydus trumpai parodyti teisingą atsakymą</label>
 </section>
 <section class="box" aria-label="Rekordai">
@@ -229,10 +234,11 @@ let H=[];
 try{H=JSON.parse(localStorage.getItem('daugyba_ist')||'[]')}catch(e){}
 const saveH=()=>{try{localStorage.setItem('daugyba_ist',JSON.stringify(H.slice(-500)))}catch(e){}};
 const md=r=>r.mode||'mul';
-const keyOf=r=>T(md(r))?`${md(r)}|${r.nums.join(',')}|${r.mn}-${r.mx}|${r.sec}`:`${md(r)}|${r.max}|${r.fmt}|${r.sec}`;
-const desc=r=>T(md(r))?`${M[md(r)].name}: ${short(r)}`:`${M[md(r)].name} iki ${r.max}, ${r.fmt==='stu'?'stulpeliu':'eilute'}`;
-const short=r=>md(r)==='div'?`÷ ${r.nums.join(', ')} (ats. ${r.mn}–${r.mx})`:md(r)==='mul'?`${r.nums.join(', ')} (× ${r.mn}–${r.mx})`:`iki ${r.max}, ${r.fmt==='stu'?'stulpeliu':'eilute'}`;
-const cfgRec=()=>{const c=C();return T(S.mode)?{mode:S.mode,nums:[...c.nums].sort((a,b)=>a-b),mn:c.mn,mx:c.mx,sec:c.sec}:{mode:S.mode,max:c.max,fmt:c.fmt,sec:c.sec}};
+const keyOf=r=>T(md(r))?`${md(r)}|${r.nums.join(',')}|${r.mn}-${r.mx}|${r.sec}`:`${md(r)}|${r.max}|${r.fmt}|${r.sec}|${r.help&&r.fmt==='stu'?1:0}`;
+const hs=r=>md(r)==='add'&&r.help&&r.fmt==='stu'?', su pagalba':'';
+const desc=r=>T(md(r))?`${M[md(r)].name}: ${short(r)}`:`${M[md(r)].name} iki ${r.max}, ${r.fmt==='stu'?'stulpeliu':'eilute'}${hs(r)}`;
+const short=r=>md(r)==='div'?`÷ ${r.nums.join(', ')} (ats. ${r.mn}–${r.mx})`:md(r)==='mul'?`${r.nums.join(', ')} (× ${r.mn}–${r.mx})`:`iki ${r.max}, ${r.fmt==='stu'?'stulpeliu':'eilute'}${hs(r)}`;
+const cfgRec=()=>{const c=C();return T(S.mode)?{mode:S.mode,nums:[...c.nums].sort((a,b)=>a-b),mn:c.mn,mx:c.mx,sec:c.sec}:{mode:S.mode,max:c.max,fmt:c.fmt,sec:c.sec,help:S.mode==='add'&&!!c.help}};
 const dTxt=t=>{const d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
 const better=(a,b)=>!b||a.ok>b.ok||(a.ok===b.ok&&a.bad<b.bad);
 function bests(){const m={};for(const r of H){const k=keyOf(r);if(better(r,m[k]))m[k]=r}return m}
@@ -253,6 +259,7 @@ function renderSettings(){
   $('hRng').textContent=S.mode==='div'?'Atsakymas (dalmuo)':'Dauginama iš';
   $('setTitle').textContent=`Nustatymai: ${M[S.mode].name.toLowerCase()}`;
   $('setMul').hidden=!mul;$('setAS').hidden=mul;
+  $('helpRow').hidden=S.mode!=='add';$('help').checked=!!S.add.help;
   if(mul){
     $('nums').innerHTML=Array.from({length:10},(_,i)=>i+1).map(n=>`<button class="chip" data-n="${n}" aria-pressed="${c.nums.includes(n)}">${n}</button>`).join('');
     $('mn').value=c.mn;$('mx').value=c.mx;
@@ -269,7 +276,7 @@ function renderSettings(){
 function idleText(){
   const c=C();let t,ok=true;
   if(T(S.mode)){const n=[...c.nums].sort((a,b)=>a-b);ok=n.length>0;t=ok?(S.mode==='div'?`Dalinsi iš: ${n.join(', ')} (atsakymai ${c.mn}–${c.mx}).`:`Mokysiesi: ${n.join(', ')} (× ${c.mn}–${c.mx}).`):'Pasirink bent vieną skaičių nustatymuose.'}
-  else t=`${M[S.mode].name} iki ${c.max}, ${c.fmt==='stu'?'stulpeliu':'eilute'}.`;
+  else t=`${M[S.mode].name} iki ${c.max}, ${c.fmt==='stu'?'stulpeliu':'eilute'}${hs({mode:S.mode,...c})}.`;
   $('idleTxt').textContent=ok?`${t} Trukmė ${fmt(c.sec)}.`:t;
   $('idleOp').textContent=M[S.mode].op;
   $('start').disabled=!ok;
@@ -312,6 +319,7 @@ $('maxc').addEventListener('change',()=>{const v=Math.round(+$('maxc').value);if
 $('times').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;C().sec=+b.dataset.s;changed()});
 $('custom').addEventListener('change',()=>{const v=Math.round(+$('custom').value);if(v>=5&&v<=3600){C().sec=v;changed()}});
 for(const k of ['snd','show'])$(k).addEventListener('change',()=>{S[k]=$(k).checked;save()});
+$('help').addEventListener('change',()=>{S.add.help=$('help').checked;changed()});
 
 function beep(f=660,d=.15,t='sine'){
   if(!S.snd||!actx)return;
@@ -333,7 +341,7 @@ function newQ(){
   qe.classList.toggle('c',col);
   if(col){
     const L=Math.max(String(q.a).length,String(q.b).length,String(q.r).length);
-    qe.innerHTML=`<div class="col" style="--L:${L}"><span></span><span class="n">${q.a}</span><span class="op">${q.op}</span><span class="n">${q.b}</span><span class="ln"></span><span></span><span class="slot"></span></div>`;
+    qe.innerHTML=`<div class="col" style="--L:${L}">${S.mode==='add'&&C().help?`<span></span><span class="cr">${Array.from({length:L},(_,i)=>`<span data-j="${L-1-i}"><i>1</i></span>`).join('')}</span>`:''}<span></span><span class="n">${q.a}</span><span class="op">${q.op}</span><span class="n">${q.b}</span><span class="ln"></span><span></span><span class="slot"></span></div>`;
     qe.querySelector('.slot').appendChild(ans);
   }else{
     qe.innerHTML=`${q.a}<span class="x">${q.op}</span>${q.b}`;
@@ -377,13 +385,19 @@ $('ans').addEventListener('beforeinput',e=>{
     e.preventDefault();
     const d=(e.data||'').replace(/\D/g,'');
     if(d)a.value=([...d].reverse().join('')+a.value).slice(0,6);
-    caret0();
+    caret0();carries();
   }else if(e.inputType.startsWith('delete')){
     if(a.selectionEnd>a.selectionStart)return;
-    e.preventDefault();a.value=a.value.slice(1);caret0();
+    e.preventDefault();a.value=a.value.slice(1);caret0();carries();
   }
 });
-$('ans').addEventListener('input',()=>{$('ans').value=$('ans').value.replace(/\D/g,'');if(isCol())caret0()});
+function carries(){
+  const cr=document.querySelector('#q .cr');if(!cr||!cur)return;
+  const n=$('ans').value.length,A=String(cur.a),B=String(cur.b);let c=0;
+  const dg=(s,j)=>+(s[s.length-1-j]||0);
+  for(let j=0;j<A.length+B.length;j++){c=dg(A,j)+dg(B,j)+c>=10?1:0;const el=cr.querySelector(`[data-j="${j+1}"]`);if(el)el.classList.toggle('on',!!c&&n>j)}
+}
+$('ans').addEventListener('input',()=>{$('ans').value=$('ans').value.replace(/\D/g,'');if(isCol())caret0();carries()});
 for(const ev of ['focus','click','keyup'])$('ans').addEventListener(ev,()=>{if(isCol())caret0()});
 $('start').onclick=()=>{
   try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}
