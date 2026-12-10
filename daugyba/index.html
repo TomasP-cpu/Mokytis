@@ -363,7 +363,7 @@ function newQ(){
   if(colMode){
     cols=L+3;rows=5;const d0=3;// digit columns d0..d0+L-1
     const right=(str,row,cl)=>{[...str].forEach((ch,i)=>put(row,d0+L-str.length+i,ch,cl))};
-    right(A,2,'');right(B,3,'');put(3,2,q.op,'op');
+    right(A,2,'');right(B,3,'');cells.push(`<div class="pc op" style="grid-row:2/4;grid-column:2">${q.op}</div>`);
     PL={row:4,c0:d0,n:L,carryRow:1};
   }else{
     cols=A.length+1+B.length+1+L+2;rows=3;let c=2;
