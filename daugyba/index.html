@@ -209,7 +209,6 @@ label.sw input{width:22px;height:22px;accent-color:var(--ink)}
   <h3>Kita</h3>
   <label class="sw"><input type="checkbox" id="snd" checked> Garsai</label>
   <label class="sw" id="helpRow"><input type="checkbox" id="help"> <span id="helpTxt"></span></label>
-  <label class="sw"><input type="checkbox" id="split"> Atsakymo langelį suskirstyti į langelius (po vieną skaitmenį)</label>
   <label class="sw"><input type="checkbox" id="show" checked> Suklydus trumpai parodyti teisingą atsakymą</label>
 </section>
 <section class="box" aria-label="Rekordai">
@@ -286,7 +285,7 @@ function renderSettings(){
   }
   $('times').innerHTML=TIMES.map(([s,l])=>`<button class="chip sm" data-s="${s}" aria-pressed="${c.sec===s}">${l}</button>`).join('');
   $('custom').value=TIMES.some(t=>t[0]===c.sec)?'':c.sec;
-  $('snd').checked=S.snd;$('show').checked=S.show;$('split').checked=!!S.split;
+  $('snd').checked=S.snd;$('show').checked=S.show;
 }
 function idleText(){
   const c=C();let t,ok=true;
@@ -333,7 +332,7 @@ $('maxs').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!
 $('maxc').addEventListener('change',()=>{const v=Math.round(+$('maxc').value);if(v>=5&&v<=100000){C().max=v;changed()}});
 $('times').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;C().sec=+b.dataset.s;changed()});
 $('custom').addEventListener('change',()=>{const v=Math.round(+$('custom').value);if(v>=5&&v<=3600){C().sec=v;changed()}});
-for(const k of ['snd','show','split'])$(k).addEventListener('change',()=>{S[k]=$(k).checked;save()});
+for(const k of ['snd','show'])$(k).addEventListener('change',()=>{S[k]=$(k).checked;save()});
 $('help').addEventListener('change',()=>{C().help=$('help').checked;changed()});
 
 function beep(f=660,d=.15,t='sine'){
@@ -372,7 +371,7 @@ function newQ(){
   h+=cells.join('');
   if(colMode)h+=`<div class="uline" style="grid-row:3;grid-column:2/${3+L}"></div>`;
   if(colMode&&C().help)for(let j=1;j<L;j++)h+=`<div class="pc cb" data-j="${j}" style="grid-row:1;grid-column:${PL.c0+L-1-j}"><i>${S.mode==='sub'?'−1':'1'}</i></div>`;
-  for(let i=0;i<L;i++)h+=`<div class="pc ac${S.split?' sp':''}${!S.split&&i===0?' fl':''}${!S.split&&i===L-1?' fr':''}" data-i="${i}" style="grid-row:${PL.row};grid-column:${PL.c0+i}"></div>`;
+  for(let i=0;i<L;i++)h+=`<div class="pc ac" data-i="${i}" style="grid-row:${PL.row};grid-column:${PL.c0+i}"></div>`;
   h+='</div>';
   qe.innerHTML=h;
   ans.style.gridRow=PL.row;ans.style.gridColumn=`${PL.c0}/${PL.c0+L}`;ans.maxLength=L+1;
